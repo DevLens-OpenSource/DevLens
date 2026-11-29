@@ -172,22 +172,31 @@ function App() {
     setJob(target)
     setStartError(null)
     setPollError(null)
-    if (target.status === 'completed') {
-      if (target.result?.graphId) {
+    // Always re-fetch the live job so the restored view reflects current state
+    // (the cached snapshot may be stale mid-pipeline or lack report IDs).
+    let live = target
+    try {
+      live = await api.getJob(target.jobId)
+      setJob(live)
+    } catch {
+      // fall back to the cached snapshot if the backend is unreachable
+    }
+    if (live.status === 'completed') {
+      if (live.result?.graphId) {
         try {
-          const g = await api.getGraph(target.result.graphId)
+          const g = await api.getGraph(live.result.graphId)
           setGraph(g)
         } catch {}
       }
-      if (target.result?.infraReportId) {
+      if (live.result?.infraReportId) {
         try {
-          const ir = await api.getInfraReport(target.result.infraReportId)
+          const ir = await api.getInfraReport(live.result.infraReportId)
           setInfraReport(ir)
         } catch {}
       }
-      if (target.result?.shipCheckReportId) {
+      if (live.result?.shipCheckReportId) {
         try {
-          const sc = await api.getShipCheckReport(target.result.shipCheckReportId)
+          const sc = await api.getShipCheckReport(live.result.shipCheckReportId)
           setShipReport(sc)
         } catch {}
       }
