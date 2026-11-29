@@ -25,6 +25,7 @@ func main() {
 		config.Get("CODE_ANALYSIS_URL", "http://codeanalysis:8083"),
 		config.Get("GRAPH_URL", "http://graph:8084"),
 		config.Get("REPORT_URL", "http://report:8085"),
+		config.Get("INFRAWISE_URL", "http://infrawise:8087"),
 		log,
 	)
 	app := &App{store: store, pipeline: pipeline, log: log}

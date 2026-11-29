@@ -9,4 +9,5 @@ use (
 	./services/graph
 	./services/report
 	./services/ai
+	./services/infrawise
 )

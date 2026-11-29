@@ -61,6 +61,7 @@ services:
       CODE_ANALYSIS_URL: http://codeanalysis:8083
       GRAPH_URL: http://graph:8084
       REPORT_URL: http://report:8085
+      INFRAWISE_URL: http://infrawise:8087
       LOG_LEVEL: info
       HEALTHCHECK_URL: http://localhost:8082/healthz
     ports:
@@ -173,6 +174,30 @@ services:
     networks:
       - devlens
 
+  infrawise:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: infrawise
+    container_name: devlens-infrawise
+    environment:
+      PORT: "8087"
+      LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8087/healthz
+    ports:
+      - "8087:8087"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - devlens
+
   gateway:
     build:
       context: .
@@ -187,6 +212,7 @@ services:
       GRAPH_URL: http://graph:8084
       REPORT_URL: http://report:8085
       AI_URL: http://ai:8086
+      INFRAWISE_URL: http://infrawise:8087
       LOG_LEVEL: info
       HEALTHCHECK_URL: http://localhost:8080/healthz
     ports:
@@ -208,6 +234,8 @@ services:
       report:
         condition: service_healthy
       ai:
+        condition: service_healthy
+      infrawise:
         condition: service_healthy
     networks:
       - devlens

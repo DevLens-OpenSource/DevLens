@@ -26,6 +26,7 @@ func main() {
 		{"/api/v1/graphs", config.Get("GRAPH_URL", "http://graph:8084")},
 		{"/api/v1/reports", config.Get("REPORT_URL", "http://report:8085")},
 		{"/api/v1/ai", config.Get("AI_URL", "http://ai:8086")},
+		{"/api/v1/infrawise", config.Get("INFRAWISE_URL", "http://infrawise:8087")},
 	}
 	for _, r := range routes {
 		if err := g.AddRoute(r.prefix, r.target); err != nil {

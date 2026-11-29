@@ -21,16 +21,18 @@ type Pipeline struct {
 	codeBase  string
 	graphBase string
 	reportBase string
+	infraBase string
 	client    *http.Client
 	log       *logging.Logger
 }
 
-func NewPipeline(repoBase, codeBase, graphBase, reportBase string, log *logging.Logger) *Pipeline {
+func NewPipeline(repoBase, codeBase, graphBase, reportBase, infraBase string, log *logging.Logger) *Pipeline {
 	return &Pipeline{
 		repoBase:  repoBase,
 		codeBase:  codeBase,
 		graphBase: graphBase,
 		reportBase: reportBase,
+		infraBase: infraBase,
 		client:    httpx.NewClient(5 * time.Minute),
 		log:       log,
 	}
@@ -160,6 +162,36 @@ func (p *Pipeline) generateReport(ctx context.Context, irEnv *ir.Envelope) (stri
 	return env.Data.ReportID, nil
 }
 
+// analyzeInfra asks the InfraWise service to analyze an IR envelope. It is
+// non-fatal: failures are returned as errors but do not fail the job.
+func (p *Pipeline) analyzeInfra(ctx context.Context, irEnv *ir.Envelope, jobID string) (string, error) {
+	if p.infraBase == "" {
+		return "", serr.New(serr.CodeInternal, "infrawise service not configured")
+	}
+	status, body, err := p.postJSON(ctx, p.infraBase+"/api/v1/infrawise/analyze", map[string]any{
+		"ir":    irEnv,
+		"jobId": jobID,
+	})
+	if err != nil {
+		return "", serr.Wrap(serr.CodeInternal, "infrawise service unreachable", err)
+	}
+	if status >= 300 {
+		return "", serr.New(serr.CodeInternal, "infrawise returned "+fmt.Sprint(status))
+	}
+	var env struct {
+		Data struct {
+			ReportID string `json:"reportId"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return "", serr.Wrap(serr.CodeInternal, "bad infrawise response", err)
+	}
+	if env.Data.ReportID == "" {
+		return "", serr.New(serr.CodeInternal, "infrawise returned no reportId")
+	}
+	return env.Data.ReportID, nil
+}
+
 // run executes the pipeline steps for a job.
 func (p *Pipeline) run(ctx context.Context, job *Job) {
 	job.SetStatus(StatusAcquiring)
@@ -210,11 +242,25 @@ func (p *Pipeline) run(ctx context.Context, job *Job) {
 	}
 	job.SetStep("report", "done", "report="+reportID)
 
+	// InfraWise is optional and non-fatal: even if the infra analysis fails
+	// or the service is unavailable, RepoMap results remain intact.
+	job.SetProgress(0.95)
+	job.SetStep("infrawise", "running", "")
+	infraID, infraErr := p.analyzeInfra(ctx, irEnv, job.ID)
+	if infraErr != nil {
+		job.SetStep("infrawise", "failed", infraErr.Error())
+	} else {
+		job.SetStep("infrawise", "done", "infra="+infraID)
+	}
+
 	if job.Result == nil {
 		job.Result = &JobResult{}
 	}
 	job.Result.GraphID = graphID
 	job.Result.ReportID = reportID
+	if infraErr == nil {
+		job.Result.InfraReportID = infraID
+	}
 
 	job.SetStatus(StatusCompleted)
 	job.SetProgress(1.0)

@@ -1,0 +1,37 @@
+package main
+
+import (
+	"net/http"
+	"os"
+
+	"github.com/devlens/shared/config"
+	"github.com/devlens/shared/db"
+	"github.com/devlens/shared/httpx"
+	"github.com/devlens/shared/logging"
+)
+
+func main() {
+	level := logging.ParseLevel(config.Get("LOG_LEVEL", "info"))
+	log := logging.New(level)
+
+	store, err := NewPGReportStore(db.FromEnv())
+	if err != nil {
+		log.Error("failed to connect to postgres", "err", err.Error())
+		os.Exit(1)
+	}
+	app := &App{store: store, log: log}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /healthz", httpx.HealthCheck())
+	mux.Handle("GET /readyz", httpx.ReadinessCheck(store.Ready))
+	mux.HandleFunc("POST /api/v1/infrawise/analyze", app.handleAnalyze)
+	mux.HandleFunc("GET /api/v1/infrawise/{id}", app.handleGet)
+
+	port := ":" + config.Get("PORT", "8087")
+	log.Info("infrawise service listening", "port", port)
+	stack := httpx.WithRecovery(log)(httpx.WithCorrelationID(httpx.WithAccessLog(log)(mux)))
+	if err := http.ListenAndServe(port, stack); err != nil {
+		log.Error("server error", "err", err)
+		os.Exit(1)
+	}
+}
