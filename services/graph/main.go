@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/devlens/shared/config"
+	"github.com/devlens/shared/db"
 	"github.com/devlens/shared/errors"
 	"github.com/devlens/shared/httpx"
 	"github.com/devlens/shared/ir"
@@ -15,7 +16,11 @@ func main() {
 	level := logging.ParseLevel(config.Get("LOG_LEVEL", "info"))
 	log := logging.New(level)
 
-	store := NewMemoryGraphStore()
+	store, err := NewPGGraphStore(db.FromEnv())
+	if err != nil {
+		log.Error("failed to connect to postgres", "err", err.Error())
+		os.Exit(1)
+	}
 	app := &App{store: store, log: log}
 
 	mux := http.NewServeMux()

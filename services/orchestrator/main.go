@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/devlens/shared/config"
+	"github.com/devlens/shared/db"
 	"github.com/devlens/shared/httpx"
 	"github.com/devlens/shared/logging"
 )
@@ -13,7 +14,12 @@ func main() {
 	level := logging.ParseLevel(config.Get("LOG_LEVEL", "info"))
 	log := logging.New(level)
 
-	store := NewMemoryJobStore()
+	cfg := db.FromEnv()
+	store, err := NewPGJobStore(cfg)
+	if err != nil {
+		log.Error("failed to connect to postgres", "err", err.Error())
+		os.Exit(1)
+	}
 	pipeline := NewPipeline(
 		config.Get("REPOSITORY_URL", "http://repository:8081"),
 		config.Get("CODE_ANALYSIS_URL", "http://codeanalysis:8083"),
