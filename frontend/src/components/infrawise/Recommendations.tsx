@@ -27,8 +27,8 @@ export function Recommendations({ report }: Props) {
   return (
     <div className="h-full overflow-y-auto p-6">
       <div className="max-w-4xl">
-        <div className="rounded-lg border border-edge bg-panel p-5">
-          <h2 className="font-mono text-lg text-code">Architecture recommendations</h2>
+        <div className="rounded-xl border border-lilac/30 bg-gradient-to-br from-ink-2 to-panel p-6">
+          <h2 className="font-mono text-lg font-semibold text-lilac">Architecture recommendations</h2>
           <p className="mt-1 text-xs text-muted">
             Deterministic alternatives based on detected infrastructure and workload assumptions. These are
             recommendations for discussion — not automated provisioning.
@@ -63,7 +63,7 @@ export function Recommendations({ report }: Props) {
 function RecCard({ r }: { r: Recommendation }) {
   const maxAdv = Math.max(r.advantages?.length ?? 0, r.disadvantages?.length ?? 0)
   return (
-    <div className="mt-5 rounded-lg border border-edge bg-panel p-5">
+    <div className="mt-5 rounded-xl border border-lilac/20 bg-panel p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="font-mono text-base text-code">{r.title}</h3>

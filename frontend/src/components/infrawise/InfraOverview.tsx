@@ -5,6 +5,14 @@ interface Props {
   report: InfraWiseReport
 }
 
+const KIND_ACCENT: Record<string, string> = {
+  dockerfile: 'bg-teal/15 text-teal border-teal/30',
+  compose: 'bg-lilac/15 text-lilac border-lilac/30',
+  k8s: 'bg-amber/15 text-amber border-amber/30',
+  helm: 'bg-teal/15 text-teal border-teal/30',
+  terraform: 'bg-muted/15 text-code border-edge',
+}
+
 export function InfraOverview({ report }: Props) {
   const { resources } = report
   const [selected, setSelected] = useState<InfraResource | null>(null)
@@ -14,7 +22,7 @@ export function InfraOverview({ report }: Props) {
     const providers = new Map<string, number>()
     for (const r of resources) {
       kinds.set(r.kind, (kinds.get(r.kind) ?? 0) + 1)
-      const p = r.provider || 'unknown'
+      const p = r.provider || 'self-hosted'
       providers.set(p, (providers.get(p) ?? 0) + 1)
     }
     return {
@@ -25,22 +33,32 @@ export function InfraOverview({ report }: Props) {
     }
   }, [resources, report])
 
+  const maxKind = Math.max(1, ...stats.kinds.map(([, n]) => n))
+  const maxProv = Math.max(1, ...stats.providers.map(([, n]) => n))
+
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <div className="max-w-4xl">
-        <div className="rounded-lg border border-edge bg-panel p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-edge bg-ink-2">
-              <span className="font-mono text-lg text-teal">{'{ }'}</span>
+    <div className="h-full overflow-y-auto bg-gradient-to-b from-ink to-ink-2 p-6">
+      <div className="max-w-5xl">
+        {/* Distinct InfraWise masthead */}
+        <div className="rounded-xl border border-lilac/30 bg-gradient-to-br from-ink-2 to-panel p-6">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-lilac/40 bg-lilac/10">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8">
+                <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                <rect x="13" y="3" width="8" height="8" rx="1.5" />
+                <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                <rect x="13" y="13" width="8" height="8" rx="1.5" />
+              </svg>
             </div>
             <div>
-              <h2 className="font-mono text-lg text-code">Infrastructure overview</h2>
+              <h2 className="font-mono text-lg font-semibold tracking-tight text-lilac">InfraWise</h2>
               <p className="font-mono text-xs text-muted">
-                {stats.total} resources detected · report {report.reportId.slice(0, 18)}
+                Infrastructure intelligence · {stats.total} resources · report {report.reportId.slice(0, 18)}
               </p>
             </div>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Resources" value={stats.total} />
             <Stat label="Kinds" value={stats.kinds.length} />
             <Stat label="Providers" value={stats.providers.length} />
@@ -62,38 +80,71 @@ export function InfraOverview({ report }: Props) {
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Panel title="By kind">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Kind distribution */}
+          <div className="rounded-xl border border-edge bg-panel p-5">
+            <h3 className="text-sm font-medium text-code">Resource kinds</h3>
             {stats.kinds.length === 0 ? (
-              <EmptyLine />
+              <p className="mt-3 text-xs text-muted">None detected.</p>
             ) : (
-              stats.kinds.map(([k, n]) => (
-                <Row key={k} label={k} value={n} />
-              ))
+              <div className="mt-4 space-y-3">
+                {stats.kinds.map(([k, n]) => (
+                  <div key={k}>
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-code">{k}</span>
+                      <span className="text-muted">{n}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel-2">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-lilac to-teal"
+                        style={{ width: `${(n / maxKind) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
-          </Panel>
-          <Panel title="By provider">
+          </div>
+
+          {/* Provider distribution */}
+          <div className="rounded-xl border border-edge bg-panel p-5">
+            <h3 className="text-sm font-medium text-code">Providers</h3>
             {stats.providers.length === 0 ? (
-              <EmptyLine />
+              <p className="mt-3 text-xs text-muted">None detected.</p>
             ) : (
-              stats.providers.map(([k, n]) => (
-                <Row key={k} label={k} value={n} />
-              ))
+              <div className="mt-4 space-y-3">
+                {stats.providers.map(([k, n]) => (
+                  <div key={k}>
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-code">{k}</span>
+                      <span className="text-muted">{n}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel-2">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-amber to-lilac"
+                        style={{ width: `${(n / maxProv) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
-          </Panel>
+          </div>
         </div>
 
-        <div className="mt-5 rounded-lg border border-edge bg-panel p-5">
-          <h3 className="text-sm font-medium text-code">Resource inventory</h3>
+        {/* Resource inventory */}
+        <div className="mt-5 rounded-xl border border-edge bg-panel p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-code">Resource inventory</h3>
+            <span className="font-mono text-xs text-muted">{stats.total} total</span>
+          </div>
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             {resources.slice(0, 24).map((r) => (
               <ResourceCard key={r.id} res={r} onSelect={() => setSelected(r)} selected={selected?.id === r.id} />
             ))}
           </div>
           {resources.length > 24 && (
-            <p className="mt-4 font-mono text-xs text-muted">
-              +{resources.length - 24} more resources…
-            </p>
+            <p className="mt-4 font-mono text-xs text-muted">+{resources.length - 24} more resources…</p>
           )}
         </div>
       </div>
@@ -104,16 +155,17 @@ export function InfraOverview({ report }: Props) {
 }
 
 function ResourceCard({ res, onSelect, selected }: { res: InfraResource; onSelect: () => void; selected: boolean }) {
+  const accent = KIND_ACCENT[res.kind] ?? 'bg-muted/15 text-muted border-edge'
   return (
     <button
       onClick={onSelect}
-      className={`rounded-md border p-3 text-left transition ${
-        selected ? 'border-teal bg-ink-2' : 'border-edge bg-ink-2 hover:border-teal/50'
+      className={`rounded-lg border p-3 text-left transition ${
+        selected ? 'border-lilac bg-ink-2' : 'border-edge bg-ink-2 hover:border-lilac/50'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="truncate font-mono text-xs text-code">{res.name || res.id}</span>
-        <span className="shrink-0 rounded bg-panel px-2 py-0.5 font-mono text-[10px] text-teal">
+        <span className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] ${accent}`}>
           {res.subtype || res.kind}
         </span>
       </div>
@@ -135,13 +187,13 @@ function ResourceDetailPanel({ res, onClose }: { res: InfraResource; onClose: ()
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-lg border border-edge bg-panel p-5 shadow-xl"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-lilac/30 bg-panel p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-mono text-base text-code">{res.name || res.id}</h3>
-            <span className="mt-1 inline-block rounded bg-ink-2 px-2 py-0.5 font-mono text-[10px] text-teal">
+            <span className="mt-1 inline-block rounded-md border border-lilac/30 bg-lilac/10 px-2 py-0.5 font-mono text-[10px] text-lilac">
               {res.subtype || res.kind} · {res.provider || 'no provider'} · {res.confidence}
             </span>
           </div>
@@ -193,6 +245,15 @@ function ResourceDetailPanel({ res, onClose }: { res: InfraResource; onClose: ()
   )
 }
 
+function Stat({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="rounded-lg border border-lilac/20 bg-ink-2 p-3">
+      <p className="font-mono text-2xl text-code">{value}</p>
+      <p className="mt-0.5 text-[10px] uppercase tracking-wide text-muted">{label}</p>
+    </div>
+  )
+}
+
 function Field({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex justify-between gap-3">
@@ -200,35 +261,4 @@ function Field({ label, value }: { label: string; value?: string }) {
       <dd className="truncate text-right font-mono text-code">{value || '—'}</dd>
     </div>
   )
-}
-
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div>
-      <p className="font-mono text-2xl text-code">{value}</p>
-      <p className="mt-0.5 text-[10px] uppercase tracking-wide text-muted">{label}</p>
-    </div>
-  )
-}
-
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-edge bg-panel p-4">
-      <h3 className="text-sm font-medium text-code">{title}</h3>
-      <div className="mt-3 space-y-2">{children}</div>
-    </div>
-  )
-}
-
-function Row({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center justify-between font-mono text-xs">
-      <span className="text-code">{label}</span>
-      <span className="text-muted">{value}</span>
-    </div>
-  )
-}
-
-function EmptyLine() {
-  return <p className="text-xs text-muted">None detected.</p>
 }

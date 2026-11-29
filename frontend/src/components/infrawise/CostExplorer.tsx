@@ -37,13 +37,13 @@ export function CostExplorer({ report }: Props) {
   return (
     <div className="h-full overflow-y-auto p-6">
       <div className="max-w-4xl">
-        <div className="rounded-lg border border-edge bg-panel p-5">
+        <div className="rounded-xl border border-lilac/30 bg-gradient-to-br from-ink-2 to-panel p-6">
           <div className="flex items-end justify-between">
             <div>
-              <h2 className="font-mono text-lg text-code">Estimated monthly cost</h2>
+              <h2 className="font-mono text-lg font-semibold text-lilac">Estimated monthly cost</h2>
               <p className="mt-1 font-mono text-xs text-muted">Itemized estimate — not an invoice.</p>
             </div>
-            <p className="font-mono text-3xl text-teal">${total.toFixed(2)}</p>
+            <p className="font-mono text-3xl text-lilac">${total.toFixed(2)}</p>
           </div>
           <div className="mt-4 rounded-md border border-amber/30 bg-amber/5 p-3 text-xs text-muted">
             <span className="font-medium text-amber">Disclaimer:</span> {estimates[0].disclaimer} Prices are

@@ -30,8 +30,8 @@ export function OptimizationCenter({ report }: Props) {
   return (
     <div className="h-full overflow-y-auto p-6">
       <div className="max-w-3xl">
-        <div className="rounded-lg border border-edge bg-panel p-5">
-          <h2 className="font-mono text-lg text-code">Optimization center</h2>
+        <div className="rounded-xl border border-lilac/30 bg-gradient-to-br from-ink-2 to-panel p-6">
+          <h2 className="font-mono text-lg font-semibold text-lilac">Optimization center</h2>
           <p className="mt-1 text-xs text-muted">
             Evidence-based opportunities for cost and architecture improvements. Savings are only shown when
             they can be calculated from detected resources and pricing data.
