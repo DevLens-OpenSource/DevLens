@@ -1,19 +1,23 @@
 # DevLens
 
-DevLens is an open-source, microservices-based codebase visualization platform.
+DevLens is an open-source **Engineering Intelligence Toolkit** that helps developers understand their codebase, infrastructure, and production readiness.
 
-- **Part 1 — RepoMap**: analyzes a GitHub repository (or local path) and produces an interactive architecture visualization: components, dependencies, API endpoints, data/messaging integrations, and infrastructure.
-- **Part 2 — InfraWise**: infrastructure intelligence — detects how an app is deployed, recommends suitable architectures, estimates cloud cost, and surfaces optimization opportunities.
+- **RepoMap** — analyzes a GitHub repository (or a local path) and produces an interactive architecture map: components, dependencies, API endpoints, data/messaging integrations, and infrastructure.
+- **InfraWise** — infrastructure intelligence: detects how an app is deployed, recommends suitable architectures, estimates cloud cost, and surfaces optimization opportunities.
+- **ShipCheck** — production-readiness evaluation: security, reliability, testing/CI, deployment, and operations checks with a documented weighted score.
+- **Unified Report** — one consolidated engineering report spanning all three modules, with transparent per-module status.
 
 ## Features
 
 - **RepoMap analysis** — submit a GitHub URL, get a component/dependency/API/infra map.
-- **Interactive graph** — React Flow visualization with search, filter, and node detail (incoming/outgoing edges).
-- **Multi-view frontend** — Overview, Graph, Components, API, and Data views with report download.
-- **InfraWise** — infrastructure overview, deterministic architecture recommendations, itemized cost estimates (AWS/Azure/GCP sample catalogs), and evidence-based optimization center.
-- **AI enhancement (optional, disabled by default)** — provider-independent (OpenAI, Anthropic, Gemini, local/compatible). Users bring their own key; core analysis never depends on AI.
-- **Microservices architecture** — 9 Go services behind an API gateway, with PostgreSQL persistence.
-- **Security-first** — strict URL allowlist, path containment, size caps, secret redaction, key never exposed or logged; InfraWise is read-only.
+- **Interactive graph** — React Flow visualization with search, filter, and node detail.
+- **Unified engineering report** — overview, architecture, infrastructure, cost, security, reliability, testing, deployment, operations, and overall assessment.
+- **InfraWise** — deterministic infrastructure recommendations, itemized cost estimates (versioned sample catalogs), and an evidence-based optimization center.
+- **ShipCheck** — deterministic rule engine with PASS/FAIL/UNKNOWN statuses, dependency advisories, suppression, and export (JSON/Markdown/SARIF).
+- **Standalone or full analysis** — run RepoMap, InfraWise, or ShipCheck alone, or all three together. InfraWise and ShipCheck run concurrently after RepoMap produces the IR.
+- **BYOK AI (optional, disabled by default)** — bring your own provider key and model. Supported: OpenAI, Anthropic, Google Gemini, Azure OpenAI, Groq, any OpenAI-compatible endpoint, and local Ollama. Core analysis never depends on AI.
+- **Microservices architecture** — 10 Go services behind an API gateway, with PostgreSQL persistence.
+- **Security-first** — strict URL allowlist, path containment, size caps, secret redaction, AES-256-GCM encrypted secrets, key never exposed. Deterministic analysis is authoritative; AI output is labelled as generated.
 
 ## Architecture
 
@@ -26,17 +30,17 @@ DevLens is an open-source, microservices-based codebase visualization platform.
                        |  API Gateway   |  reverse proxy, rate limit, CORS, correlation IDs
                        +-------+--------+
                                |
-        +----------------------+--------------------+---------------------+--------------+
-        |                      |                    |                     |              |
-+-------v-------+  +-----------v----------+  +------v--------+  +------v-------+  +------v--------+
-|   repository   |  |   orchestrator      |  |    graph      |  |    report     |  |  infrawise   |
-| acquire/scan   |  | job pipeline (PG)   |  | graph builder  |  | markdown/json |  | infra rec/cost |
-+-------+--------+  +----------+----------+  +------+--------+  +------+-------+  +------+--------+
-        |                    |                    |                     |              |
-+-------v---------------------v--------------------+---------------------v--------------v-------+
-|                           code analysis                                           |  ai (optional) |
-|  analyzers: Go AST, Java, Python (Flask/FastAPI), Node, deep infra YAML        |  provider adapters|
-+---------------------------------------------------+------------------------------+---------------+
+        +----------------------+--------------------+---------------------+--------------+------------+
+        |                      |                    |                     |              |            |
++-------v-------+  +-----------v----------+  +------v--------+  +------v-------+  +------v--------+  +------v--------+
+|   repository   |  |   orchestrator      |  |    graph      |  |    report     |  |  infrawise   |  |  shipcheck   |
+| acquire/scan   |  | job pipeline (PG)   |  | graph builder  |  | markdown/json |  | infra rec/cost |  | readiness rules |
++-------+--------+  +----------+----------+  +------+--------+  +------+-------+  +------+--------+  +------+--------+
+        |                    |                    |                     |              |            |
++-------v---------------------v--------------------+---------------------v--------------v------------v-------+
+|                           code analysis                                                       |  ai (optional) |
+|  analyzers: Go AST, Java, Python (Flask/FastAPI), Node, deep infra YAML                 |  7 provider adapters|
++---------------------------------------------------+--------------------------------------+---------------+
 ```
 
 ## Quick start
@@ -55,22 +59,53 @@ docker compose up --build
 
 Submit a GitHub URL in the UI and follow the job progress. Once completed, explore the graph and download the report.
 
-## AI configuration
+## AI configuration (BYOK)
 
-AI is **disabled by default**. To enable it, click the AI status indicator in the header and configure:
+AI is **disabled by default** and is entirely optional. You bring your own provider key; DevLens never ships or pays for keys.
 
-- Provider: `openai`, `anthropic`, `gemini`, `local` (OpenAI-compatible, e.g. Ollama).
-- Model: provider-specific (e.g. `gpt-4o`, `claude-sonnet-4-5`, `gemini-1.5-pro`).
-- API key: your own. It is stored server-side in PostgreSQL, never logged, and never returned by any API.
+To configure AI, click the **AI disabled/enabled** indicator in the header (Settings → AI Providers). You can:
 
-Alternatively, set environment variables for the AI service (used as defaults until runtime config overrides):
+1. Select a provider.
+2. Enter or select a model (manual entry always works; model discovery is available for OpenAI-compatible endpoints and Ollama).
+3. Enter your API key (not required for local Ollama).
+4. Configure the endpoint where applicable (Azure endpoint/deployment, OpenAI-compatible base URL, Ollama local address).
+5. **Test the connection** before saving.
+6. Save and set the default provider/model.
+
+### Supported providers
+
+| Provider | Key | Endpoint |
+|---|---|---|
+| OpenAI | Yes | `https://api.openai.com/v1` |
+| Anthropic | Yes | `https://api.anthropic.com/v1` |
+| Google Gemini | Yes | `https://generativelanguage.googleapis.com/v1beta` |
+| Azure OpenAI | Yes | Endpoint + deployment + API version |
+| Groq | Yes | `https://api.groq.com/openai/v1` |
+| OpenAI-Compatible | Yes | Configurable base URL (e.g. vLLM, LM Studio) |
+| Ollama (local) | No | `http://localhost:11434` (configurable) |
+
+### Credential security
+
+- API keys are encrypted at rest with **AES-256-GCM** under a `DEVLENS_SECRET_KEY` you supply.
+- Keys are never logged, never returned by any API, never embedded in frontend source, and never sent to any provider other than the one you selected.
+- In the UI, an existing key is masked and only shown as “configured”; you can rotate it by typing a new one.
+- **Data sent**: when you explicitly request an AI summary, DevLens sends repository metadata (component names, dependency graph, resource inventory) to your configured provider. Source code is not sent. This is clearly disclosed in the UI before use.
+- **AI is non-authoritative**: deterministic findings remain authoritative. AI output is labelled as generated and never alters severity scores or fabricates prices.
+
+### Environment variables (defaults until runtime config overrides)
 
 | Variable | Description |
 |---|---|---|
 | `DEVLENS_AI_ENABLED` | `true`/`false` (default `false`) |
-| `DEVLENS_AI_PROVIDER` | one of `openai`, `anthropic`, `gemini`, `local` |
+| `DEVLENS_AI_PROVIDER` | `openai` \| `anthropic` \| `gemini` \| `azureopenai` \| `groq` \| `openai-compatible` \| `ollama` |
 | `DEVLENS_AI_MODEL` | model name |
 | `DEVLENS_AI_API_KEY` | API key (never committed) |
+| `DEVLENS_AI_BASE_URL` | base URL for endpoint-configurable providers |
+| `DEVLENS_AI_DEPLOYMENT` | Azure deployment name |
+| `DEVLENS_AI_API_VERSION` | Azure API version |
+| `DEVLENS_SECRET_KEY` | 32-byte hex AES master key for encrypting stored keys |
+
+> **Encryption key setup**: set `DEVLENS_SECRET_KEY` to a 32-byte hex value (e.g. `openssl rand -hex 32`). Back it up. If it is lost, stored AI keys cannot be recovered (they can be re-entered). Rotate by re-entering keys after changing the value. There is no default shared secret.
 
 ## Development
 
@@ -104,9 +139,23 @@ After any analysis, the header toggle switches to **InfraWise** (enabled once an
 
 InfraWise is **read-only**: it analyzes and recommends, never provisions. AI, when enabled, only adds labeled interpretations; it is never a source of truth for detection or pricing.
 
+## ShipCheck quick reference
+
+After any analysis, the header toggle switches to **ShipCheck** (enabled once a readiness report exists). It shows:
+
+- **Overview** — overall readiness score, per-category PASS/FAIL/UNKNOWN counts, and critical/high blockers.
+- **Security / Reliability / Testing & CI / Deployment / Operations** — evidence-based findings per category, each with severity, why it matters, and remediation.
+- **Exports** — JSON, Markdown, or SARIF.
+- **Suppression** — acknowledge a finding on a specific report.
+
+ShipCheck is a deterministic rule engine. Missing evidence is reported as **UNKNOWN** and never counted as a pass.
+
 ## Roadmap
 
-- **Part 2 — InfraWise** ✅ implemented (infra detection, recommendations, cost estimation, optimization).
-- **Part 3 — ShipCheck**: release-readiness checks (future).
+- **RepoMap** ✅ implemented
+- **InfraWise** ✅ implemented
+- **ShipCheck** ✅ implemented
+- **Unified report + BYOK AI** ✅ implemented
+- **Planned** — deeper language coverage, live-cost integration (opt-in), and self-hosted key rotation UX.
 
 These reuse the versioned IR and service backbone; no architectural rework required.
