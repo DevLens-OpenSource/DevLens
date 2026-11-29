@@ -37,6 +37,11 @@ services:
       - repodata:/data/repos
     ports:
       - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8081/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,13 +62,19 @@ services:
       GRAPH_URL: http://graph:8084
       REPORT_URL: http://report:8085
       LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8082/healthz
     ports:
       - "8082:8082"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     depends_on:
       postgres:
         condition: service_healthy
       repository:
-        condition: service_started
+        condition: service_healthy
     networks:
       - devlens
 
@@ -77,8 +88,14 @@ services:
     environment:
       PORT: "8083"
       LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8083/healthz
     ports:
       - "8083:8083"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - devlens
 
@@ -92,8 +109,17 @@ services:
     environment:
       PORT: "8084"
       LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8084/healthz
     ports:
       - "8084:8084"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - devlens
 
@@ -107,8 +133,17 @@ services:
     environment:
       PORT: "8085"
       LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8085/healthz
     ports:
       - "8085:8085"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - devlens
 
@@ -124,8 +159,17 @@ services:
     environment:
       PORT: "8086"
       LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8086/healthz
     ports:
       - "8086:8086"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - devlens
 
@@ -144,10 +188,27 @@ services:
       REPORT_URL: http://report:8085
       AI_URL: http://ai:8086
       LOG_LEVEL: info
+      HEALTHCHECK_URL: http://localhost:8080/healthz
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     depends_on:
-      - orchestrator
+      orchestrator:
+        condition: service_healthy
+      repository:
+        condition: service_healthy
+      codeanalysis:
+        condition: service_healthy
+      graph:
+        condition: service_healthy
+      report:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
     networks:
       - devlens
 
@@ -159,7 +220,8 @@ services:
     ports:
       - "5173:80"
     depends_on:
-      - gateway
+      gateway:
+        condition: service_healthy
     networks:
       - devlens
 
