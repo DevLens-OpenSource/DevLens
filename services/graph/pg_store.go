@@ -59,3 +59,8 @@ func (s *pgGraphStore) Get(id string) (*Graph, bool) {
 	_ = json.Unmarshal(edges, &g.Edges)
 	return g, true
 }
+
+// Ready reports whether the backing database is reachable.
+func (s *pgGraphStore) Ready() error {
+	return db.Ping(s.pool)
+}

@@ -151,3 +151,8 @@ func nullIfEmpty(b []byte) any {
 	return b
 }
 
+// Ready reports whether the backing database is reachable.
+func (s *pgJobStore) Ready() error {
+	return db.Ping(s.pool)
+}
+

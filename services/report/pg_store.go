@@ -53,3 +53,8 @@ func (s *pgReportStore) Get(id string) (*Report, bool) {
 	}
 	return r, true
 }
+
+// Ready reports whether the backing database is reachable.
+func (s *pgReportStore) Ready() error {
+	return db.Ping(s.pool)
+}

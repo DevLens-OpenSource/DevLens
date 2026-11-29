@@ -81,3 +81,8 @@ func (s *pgSettingsStore) Save(cfg Settings) error {
 	`, cfg.Enabled, cfg.Provider, cfg.Model, encKey)
 	return err
 }
+
+// Ready reports whether the backing database is reachable.
+func (s *pgSettingsStore) Ready() error {
+	return db.Ping(s.pool)
+}

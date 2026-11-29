@@ -84,3 +84,8 @@ func Migrate(pool *sql.DB, stmts []string) error {
 	}
 	return nil
 }
+
+// Ping reports whether the database is reachable; used by readiness checks.
+func Ping(pool *sql.DB) error {
+	return pool.Ping()
+}

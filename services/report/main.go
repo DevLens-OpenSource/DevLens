@@ -23,7 +23,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", httpx.HealthCheck())
-	mux.Handle("GET /readyz", httpx.ReadinessCheck(func() error { return nil }))
+	mux.Handle("GET /readyz", httpx.ReadinessCheck(store.Ready))
 	mux.HandleFunc("POST /api/v1/reports", app.handleCreateReport)
 	mux.HandleFunc("GET /api/v1/reports/{id}", app.handleGetReport)
 	mux.HandleFunc("GET /api/v1/reports/{id}/download", app.handleDownload)

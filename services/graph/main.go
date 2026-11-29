@@ -25,7 +25,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", httpx.HealthCheck())
-	mux.Handle("GET /readyz", httpx.ReadinessCheck(func() error { return nil }))
+	mux.Handle("GET /readyz", httpx.ReadinessCheck(store.Ready))
 	mux.HandleFunc("POST /api/v1/graphs", app.handleBuildGraph)
 	mux.HandleFunc("GET /api/v1/graphs/{id}", app.handleGetGraph)
 	mux.HandleFunc("GET /api/v1/graphs/{id}/nodes/{nodeId}", app.handleGetNode)
