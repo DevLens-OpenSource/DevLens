@@ -30,23 +30,31 @@ docker/volumes/
 # Logs
 *.log
 
-# Local data
-data/
+# Local data (repo root only)
+/data/
 
-# Stray Go binaries emitted by ad-hoc builds
+# Stray Go binaries emitted by ad-hoc builds (repo root + services)
 /repository
 /ai
-/repository
 /gateway
 /orchestrator
 /codeanalysis
 /graph
 /report
-services/*/repository
-services/*/ai
-services/*/gateway
-services/*/orchestrator
-services/*/codeanalysis
-services/*/graph
-services/*/report
+/services/*/repository
+/services/*/ai
+/services/*/gateway
+/services/*/orchestrator
+/services/*/codeanalysis
+/services/*/graph
+/services/*/report
+
+# Build artifacts are files, not directories; never hide real source packages.
+!/services/*/repository/*.go
+!/services/*/ai/*.go
+!/services/*/gateway/*.go
+!/services/*/orchestrator/*.go
+!/services/*/codeanalysis/*.go
+!/services/*/graph/*.go
+!/services/*/report/*.go
 .env.ai

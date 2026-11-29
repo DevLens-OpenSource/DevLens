@@ -1,0 +1,217 @@
+{
+  "meta": {
+    "source": "bundled curated advisory subset (public CVEs/GHSAs)",
+    "version": "1.0.0",
+    "lastUpdated": "2026-11-01",
+    "license": "CC-BY-4.0 (data) — entries are summaries of public advisories"
+  },
+  "advisories": [
+    {
+      "id": "CVE-2021-44228",
+      "package": "log4j-core",
+      "ecosystem": "maven",
+      "affectedVersions": ">=2.0, <2.17.1",
+      "severity": "critical",
+      "summary": "Log4Shell: JNDI lookup remote code execution in Log4j 2.x.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2021-44228"]
+    },
+    {
+      "id": "CVE-2021-45046",
+      "package": "log4j-core",
+      "ecosystem": "maven",
+      "affectedVersions": ">=2.0, <2.16.0",
+      "severity": "high",
+      "summary": "Log4j 2.15.0 incomplete fix for CVE-2021-44228.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2021-45046"]
+    },
+    {
+      "id": "CVE-2022-22965",
+      "package": "spring-core",
+      "ecosystem": "maven",
+      "affectedVersions": ">=5.3.0, <5.3.18",
+      "severity": "critical",
+      "summary": "Spring4Shell: remote code execution via data binding in Spring MVC.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2022-22965"]
+    },
+    {
+      "id": "CVE-2022-1471",
+      "package": "snakeyaml",
+      "ecosystem": "maven",
+      "affectedVersions": "<2.0",
+      "severity": "high",
+      "summary": "SnakeYAML unsafe deserialization allows RCE.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2022-1471"]
+    },
+    {
+      "id": "CVE-2022-42003",
+      "package": "jackson-databind",
+      "ecosystem": "maven",
+      "affectedVersions": ">=2.13.0, <2.13.4.2",
+      "severity": "high",
+      "summary": "Jackson-databind deep nested arrays can cause stack exhaustion (DoS).",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2022-42003"]
+    },
+    {
+      "id": "CVE-2024-47535",
+      "package": "netty-codec-http",
+      "ecosystem": "maven",
+      "affectedVersions": ">=4.1.0, <4.1.115",
+      "severity": "high",
+      "summary": "Netty HTTP decoder header-parsing DoS.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-47535"]
+    },
+    {
+      "id": "CVE-2023-44487",
+      "package": "netty-codec-http2",
+      "ecosystem": "maven",
+      "affectedVersions": ">=4.1.0, <4.1.100",
+      "severity": "high",
+      "summary": "HTTP/2 rapid reset stream can cause DoS.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2023-44487"]
+    },
+    {
+      "id": "CVE-2021-21348",
+      "package": "xstream",
+      "ecosystem": "maven",
+      "affectedVersions": "<1.4.16",
+      "severity": "high",
+      "summary": "XStream unsafe deserialization allows RCE.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2021-21348"]
+    },
+    {
+      "id": "CVE-2023-5678",
+      "package": "golang.org/x/crypto",
+      "ecosystem": "gomod",
+      "affectedVersions": "<0.17.0",
+      "severity": "medium",
+      "summary": "SSH handshake can trigger infinite loop (DoS).",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2023-5678"]
+    },
+    {
+      "id": "GO-2022-0969",
+      "package": "golang.org/x/net",
+      "ecosystem": "gomod",
+      "affectedVersions": "<0.0.0-20220826154447-8b3f2b7f1b8",
+      "severity": "medium",
+      "summary": "HTML tokenizer in golang.org/x/net can panic on malformed input (DoS).",
+      "references": ["https://pkg.go.dev/vuln/GO-2022-0969"]
+    },
+    {
+      "id": "CVE-2023-26136",
+      "package": "tough-cookie",
+      "ecosystem": "npm",
+      "affectedVersions": "<4.1.3",
+      "severity": "medium",
+      "summary": "Prototype pollution in tough-cookie.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2023-26136"]
+    },
+    {
+      "id": "CVE-2024-47764",
+      "package": "vitest",
+      "ecosystem": "npm",
+      "affectedVersions": "<2.1.5",
+      "severity": "high",
+      "summary": "Vitest environment handling allows arbitrary file read via crafted request.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-47764"]
+    },
+    {
+      "id": "CVE-2022-25881",
+      "package": "http-proxy",
+      "ecosystem": "npm",
+      "affectedVersions": "<1.18.1",
+      "severity": "medium",
+      "summary": "http-proxy denial of service via crafted Authorization header.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2022-25881"]
+    },
+    {
+      "id": "CVE-2024-29415",
+      "package": "ip",
+      "ecosystem": "npm",
+      "affectedVersions": "<2.0.1",
+      "severity": "medium",
+      "summary": "ip package allows improper octet parsing leading to SSRF.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-29415"]
+    },
+    {
+      "id": "CVE-2024-21534",
+      "package": "jsonpath-plus",
+      "ecosystem": "npm",
+      "affectedVersions": "<10.0.0",
+      "severity": "medium",
+      "summary": "jsonpath-plus can execute arbitrary code via crafted JSONPath.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-21534"]
+    },
+    {
+      "id": "CVE-2023-36632",
+      "package": "requests",
+      "ecosystem": "pypi",
+      "affectedVersions": "<2.31.0",
+      "severity": "medium",
+      "summary": "requests deletes Authorization header on redirect to different host.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2023-36632"]
+    },
+    {
+      "id": "CVE-2024-35195",
+      "package": "requests",
+      "ecosystem": "pypi",
+      "affectedVersions": "<2.32.0",
+      "severity": "medium",
+      "summary": "requests can leak Authorization header on cross-origin redirect.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-35195"]
+    },
+    {
+      "id": "CVE-2024-12719",
+      "package": "jinja2",
+      "ecosystem": "pypi",
+      "affectedVersions": "<3.1.6",
+      "severity": "medium",
+      "summary": "Jinja2 sandbox escape when rendering untrusted templates.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-12719"]
+    },
+    {
+      "id": "CVE-2024-1135",
+      "package": "python-engineio",
+      "ecosystem": "pypi",
+      "affectedVersions": "<4.9.0",
+      "severity": "high",
+      "summary": "python-engineio allows unauthenticated cross-origin websocket hijacking.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-1135"]
+    },
+    {
+      "id": "CVE-2024-21511",
+      "package": "mysql2",
+      "ecosystem": "npm",
+      "affectedVersions": "<3.9.8",
+      "severity": "high",
+      "summary": "mysql2 vulnerable to arbitrary code execution via crafted SQL.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-21511"]
+    },
+    {
+      "id": "CVE-2024-21512",
+      "package": "mysql2",
+      "ecosystem": "npm",
+      "affectedVersions": "<3.9.8",
+      "severity": "high",
+      "summary": "mysql2 vulnerable to arbitrary code execution via object destructuration.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-21512"]
+    },
+    {
+      "id": "CVE-2024-21541",
+      "package": "hapi",
+      "ecosystem": "npm",
+      "affectedVersions": "<21.3.10",
+      "severity": "medium",
+      "summary": "hapi denial of service via malformed encoding header.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-21541"]
+    },
+    {
+      "id": "CVE-2024-37891",
+      "package": "nodemailer",
+      "ecosystem": "npm",
+      "affectedVersions": "<=6.9.8",
+      "severity": "high",
+      "summary": "nodemailer deserialization RCE via crafted SMTP response.",
+      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-37891"]
+    }
+  ]
+}

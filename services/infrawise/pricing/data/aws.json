@@ -1,0 +1,56 @@
+{
+  "provider": "aws",
+  "version": "0.1.0-sample",
+  "source": "Illustrative sample rates for development/testing; not current official AWS pricing. Use the AWS Pricing API for production billing reference.",
+  "lastUpdated": "2026-01-15",
+  "disclaimer": "These are sample reference rates for illustration and local testing. They are not live official prices and must not be used as a billing source of truth.",
+  "currency": "USD",
+  "regions": {
+    "us-east-1": {
+      "compute": {
+        "t3.micro": { "cpu": 2, "memoryGb": 1, "hourly": 0.0104 },
+        "t3.small": { "cpu": 2, "memoryGb": 2, "hourly": 0.0208 },
+        "t3.medium": { "cpu": 2, "memoryGb": 4, "hourly": 0.0416 },
+        "t3.large": { "cpu": 2, "memoryGb": 8, "hourly": 0.0832 },
+        "m5.large": { "cpu": 2, "memoryGb": 8, "hourly": 0.096 },
+        "m5.xlarge": { "cpu": 4, "memoryGb": 16, "hourly": 0.192 }
+      },
+      "rds": {
+        "db.t3.micro": { "cpu": 2, "memoryGb": 1, "hourly": 0.018 },
+        "db.t3.small": { "cpu": 2, "memoryGb": 2, "hourly": 0.034 },
+        "db.t3.medium": { "cpu": 2, "memoryGb": 4, "hourly": 0.068 }
+      },
+      "storage": {
+        "ebs": { "perGbMonth": 0.08 },
+        "s3": { "perGbMonth": 0.023 },
+        "rds-storage": { "perGbMonth": 0.115 }
+      },
+      "serverless": {
+        "lambda": { "perMillionRequests": 0.2, "gbSeconds": 0.0000167 }
+      }
+    },
+    "eu-west-1": {
+      "compute": {
+        "t3.micro": { "cpu": 2, "memoryGb": 1, "hourly": 0.0114 },
+        "t3.small": { "cpu": 2, "memoryGb": 2, "hourly": 0.0228 },
+        "t3.medium": { "cpu": 2, "memoryGb": 4, "hourly": 0.0456 },
+        "t3.large": { "cpu": 2, "memoryGb": 8, "hourly": 0.0912 },
+        "m5.large": { "cpu": 2, "memoryGb": 8, "hourly": 0.106 },
+        "m5.xlarge": { "cpu": 4, "memoryGb": 16, "hourly": 0.212 }
+      },
+      "rds": {
+        "db.t3.micro": { "cpu": 2, "memoryGb": 1, "hourly": 0.02 },
+        "db.t3.small": { "cpu": 2, "memoryGb": 2, "hourly": 0.037 },
+        "db.t3.medium": { "cpu": 2, "memoryGb": 4, "hourly": 0.075 }
+      },
+      "storage": {
+        "ebs": { "perGbMonth": 0.088 },
+        "s3": { "perGbMonth": 0.025 },
+        "rds-storage": { "perGbMonth": 0.127 }
+      },
+      "serverless": {
+        "lambda": { "perMillionRequests": 0.2, "gbSeconds": 0.0000167 }
+      }
+    }
+  }
+}

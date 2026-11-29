@@ -1,0 +1,50 @@
+{
+  "provider": "azure",
+  "version": "0.1.0-sample",
+  "source": "Illustrative sample rates for development/testing; not current official Azure pricing. Use the Azure Retail Prices API for production reference.",
+  "lastUpdated": "2026-01-15",
+  "disclaimer": "These are sample reference rates for illustration and local testing. They are not live official prices and must not be used as a billing source of truth.",
+  "currency": "USD",
+  "regions": {
+    "us-east": {
+      "compute": {
+        "Standard_B1s": { "cpu": 1, "memoryGb": 1, "hourly": 0.0085 },
+        "Standard_B2s": { "cpu": 2, "memoryGb": 4, "hourly": 0.0342 },
+        "Standard_D2s_v3": { "cpu": 2, "memoryGb": 8, "hourly": 0.096 },
+        "Standard_D4s_v3": { "cpu": 4, "memoryGb": 16, "hourly": 0.192 }
+      },
+      "rds": {
+        "Standard_B1s_db": { "cpu": 1, "memoryGb": 1, "hourly": 0.016 },
+        "Standard_B2s_db": { "cpu": 2, "memoryGb": 4, "hourly": 0.06 }
+      },
+      "storage": {
+        "managed-disk": { "perGbMonth": 0.08 },
+        "blob-storage": { "perGbMonth": 0.025 },
+        "sql-storage": { "perGbMonth": 0.115 }
+      },
+      "serverless": {
+        "functions": { "perMillionRequests": 0.2, "gbSeconds": 0.000016 }
+      }
+    },
+    "westeurope": {
+      "compute": {
+        "Standard_B1s": { "cpu": 1, "memoryGb": 1, "hourly": 0.0094 },
+        "Standard_B2s": { "cpu": 2, "memoryGb": 4, "hourly": 0.0376 },
+        "Standard_D2s_v3": { "cpu": 2, "memoryGb": 8, "hourly": 0.1056 },
+        "Standard_D4s_v3": { "cpu": 4, "memoryGb": 16, "hourly": 0.2112 }
+      },
+      "rds": {
+        "Standard_B1s_db": { "cpu": 1, "memoryGb": 1, "hourly": 0.0176 },
+        "Standard_B2s_db": { "cpu": 2, "memoryGb": 4, "hourly": 0.066 }
+      },
+      "storage": {
+        "managed-disk": { "perGbMonth": 0.088 },
+        "blob-storage": { "perGbMonth": 0.0275 },
+        "sql-storage": { "perGbMonth": 0.127 }
+      },
+      "serverless": {
+        "functions": { "perMillionRequests": 0.2, "gbSeconds": 0.000016 }
+      }
+    }
+  }
+}

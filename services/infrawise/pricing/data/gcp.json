@@ -1,0 +1,54 @@
+{
+  "provider": "gcp",
+  "version": "0.1.0-sample",
+  "source": "Illustrative sample rates for development/testing; not current official Google Cloud pricing. Use the Google Cloud Pricing API for production reference.",
+  "lastUpdated": "2026-01-15",
+  "disclaimer": "These are sample reference rates for illustration and local testing. They are not live official prices and must not be used as a billing source of truth.",
+  "currency": "USD",
+  "regions": {
+    "us-central1": {
+      "compute": {
+        "e2-micro": { "cpu": 2, "memoryGb": 1, "hourly": 0.0085 },
+        "e2-small": { "cpu": 2, "memoryGb": 2, "hourly": 0.017 },
+        "e2-medium": { "cpu": 2, "memoryGb": 4, "hourly": 0.034 },
+        "e2-standard-2": { "cpu": 2, "memoryGb": 8, "hourly": 0.068 },
+        "e2-standard-4": { "cpu": 4, "memoryGb": 16, "hourly": 0.136 }
+      },
+      "rds": {
+        "cloudsql-micro": { "cpu": 1, "memoryGb": 0.6, "hourly": 0.015 },
+        "cloudsql-small": { "cpu": 2, "memoryGb": 1.7, "hourly": 0.03 },
+        "cloudsql-standard-1": { "cpu": 1, "memoryGb": 3.75, "hourly": 0.06 }
+      },
+      "storage": {
+        "pd-standard": { "perGbMonth": 0.04 },
+        "gcs": { "perGbMonth": 0.02 },
+        "cloudsql-storage": { "perGbMonth": 0.17 }
+      },
+      "serverless": {
+        "cloud-run": { "perMillionRequests": 0.4, "gbSeconds": 0.000024 }
+      }
+    },
+    "europe-west1": {
+      "compute": {
+        "e2-micro": { "cpu": 2, "memoryGb": 1, "hourly": 0.0094 },
+        "e2-small": { "cpu": 2, "memoryGb": 2, "hourly": 0.0187 },
+        "e2-medium": { "cpu": 2, "memoryGb": 4, "hourly": 0.0374 },
+        "e2-standard-2": { "cpu": 2, "memoryGb": 8, "hourly": 0.0748 },
+        "e2-standard-4": { "cpu": 4, "memoryGb": 16, "hourly": 0.1496 }
+      },
+      "rds": {
+        "cloudsql-micro": { "cpu": 1, "memoryGb": 0.6, "hourly": 0.0165 },
+        "cloudsql-small": { "cpu": 2, "memoryGb": 1.7, "hourly": 0.033 },
+        "cloudsql-standard-1": { "cpu": 1, "memoryGb": 3.75, "hourly": 0.066 }
+      },
+      "storage": {
+        "pd-standard": { "perGbMonth": 0.044 },
+        "gcs": { "perGbMonth": 0.022 },
+        "cloudsql-storage": { "perGbMonth": 0.187 }
+      },
+      "serverless": {
+        "cloud-run": { "perMillionRequests": 0.4, "gbSeconds": 0.000024 }
+      }
+    }
+  }
+}
