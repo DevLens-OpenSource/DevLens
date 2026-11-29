@@ -6,7 +6,9 @@ export interface Job {
   jobId: string
   status: 'pending' | 'acquiring' | 'analysing' | 'assembling' | 'completed' | 'failed' | 'cancelled'
   progress: number
-  source: { type: string; url: string }
+  source: { type: string; url?: string; localPath?: string }
+  createdAt: string
+  updatedAt: string
   steps?: { name: string; status: string; detail?: string }[]
   errors?: { code: string; message: string }[]
   result?: { graphId?: string; reportId?: string; sourceId?: string }
