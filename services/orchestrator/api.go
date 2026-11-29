@@ -37,8 +37,8 @@ func (a *App) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	if req.Source.URL == "" {
-		httpx.WriteError(w, serr.New(serr.CodeBadRequest, "source.url is required"))
+	if req.Source.URL == "" && req.Source.LocalPath == "" {
+		httpx.WriteError(w, serr.New(serr.CodeBadRequest, "source.url or source.localPath is required"))
 		return
 	}
 

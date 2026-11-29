@@ -60,7 +60,11 @@ func (p *Pipeline) postJSON(ctx context.Context, url string, body any) (int, []b
 
 // acquire fetches and scans a source via the repository service.
 func (p *Pipeline) acquire(ctx context.Context, src SourceRef) (string, error) {
-	status, body, err := p.postJSON(ctx, p.repoBase+"/api/v1/acquire", map[string]string{"url": src.URL})
+	bodyMap := map[string]string{"url": src.URL}
+	if src.LocalPath != "" {
+		bodyMap["localPath"] = src.LocalPath
+	}
+	status, body, err := p.postJSON(ctx, p.repoBase+"/api/v1/acquire", bodyMap)
 	if err != nil {
 		return "", serr.Wrap(serr.CodeAcquireFailed, "repository service unreachable", err)
 	}

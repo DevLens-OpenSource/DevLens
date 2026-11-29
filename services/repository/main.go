@@ -23,8 +23,9 @@ func main() {
 	store := NewSourceStore()
 
 	app := &App{
-		acquirer: acquirer,
-		store:    store,
+		acquirer:   acquirer,
+		store:      store,
+		allowLocal: config.GetBool("REPOSITORY_ALLOW_LOCAL", false),
 		limits: Limits{
 			MaxFiles:    int64(config.GetInt("REPO_MAX_FILES", 50000)),
 			MaxBytes:    int64(config.GetInt("REPO_MAX_BYTES", 1<<30)),

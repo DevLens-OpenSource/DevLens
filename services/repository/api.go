@@ -12,13 +12,15 @@ import (
 
 // App holds service dependencies.
 type App struct {
-	acquirer *Acquirer
-	limits   Limits
-	store    *SourceStore
+	acquirer   *Acquirer
+	limits     Limits
+	store      *SourceStore
+	allowLocal bool
 }
 
 type acquireRequest struct {
-	URL string `json:"url"`
+	URL       string `json:"url"`
+	LocalPath string `json:"localPath,omitempty"`
 }
 
 // SourceResponse is the public representation of an acquired source.
@@ -38,12 +40,25 @@ func (a *App) handleAcquire(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	if strings.TrimSpace(req.URL) == "" {
-		httpx.WriteError(w, serr.New(serr.CodeBadRequest, "url is required"))
+
+	var dir string
+	var dispURL string
+	var err error
+	switch {
+	case req.LocalPath != "":
+		if !a.allowLocal {
+			httpx.WriteError(w, serr.New(serr.CodeForbidden, "local path acquisition is disabled"))
+			return
+		}
+		dir, err = a.acquirer.AcquireLocal(req.LocalPath)
+		dispURL = "local:" + req.LocalPath
+	case strings.TrimSpace(req.URL) != "":
+		dir, err = a.acquirer.Acquire(r.Context(), req.URL, 1)
+		dispURL = req.URL
+	default:
+		httpx.WriteError(w, serr.New(serr.CodeBadRequest, "url or localPath is required"))
 		return
 	}
-
-	dir, err := a.acquirer.Acquire(r.Context(), req.URL, 1)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
@@ -56,10 +71,10 @@ func (a *App) handleAcquire(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sourceID := a.store.Save(dir, req.URL, result)
+	sourceID := a.store.Save(dir, dispURL, result)
 	resp := SourceResponse{
 		SourceID:   sourceID,
-		URL:        req.URL,
+		URL:        dispURL,
 		FileCount:  len(result.Files),
 		DirsCount:  result.Dirs,
 		BytesTotal: result.BytesTotal,

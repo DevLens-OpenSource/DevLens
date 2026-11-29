@@ -77,7 +77,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  createJob(source: { type: string; url: string }) {
+  createJob(source: { type: string; url: string; localPath?: string }) {
     return request<Job>('/jobs', { method: 'POST', body: JSON.stringify({ source }) })
   },
   getJob(jobId: string) {

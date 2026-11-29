@@ -29,6 +29,7 @@ services:
     environment:
       PORT: "8081"
       REPOSITORY_ROOT: /data/repos
+      REPOSITORY_ALLOW_LOCAL: "true"
       LOG_LEVEL: info
     working_dir: /workspace
     volumes:

@@ -20,6 +20,8 @@ const VIEWS: { id: View; label: string }[] = [
 
 function App() {
   const [url, setUrl] = useState('')
+  const [inputMode, setInputMode] = useState<'url' | 'local'>('url')
+  const [localPath, setLocalPath] = useState('')
   const [job, setJob] = useState<Job | null>(null)
   const [graph, setGraph] = useState<Graph | null>(null)
   const [view, setView] = useState<View>('overview')
@@ -36,13 +38,21 @@ function App() {
 
   const submit = useCallback(async () => {
     const clean = url.trim()
-    if (!clean) {
-      setStartError('Enter a GitHub repository URL to analyse.')
-      return
-    }
-    if (!/^https?:\/\//.test(clean)) {
-      setStartError('Please use a full URL, for example https://github.com/owner/repo')
-      return
+    if (inputMode === 'url') {
+      if (!clean) {
+        setStartError('Enter a GitHub repository URL to analyse.')
+        return
+      }
+      if (!/^https?:\/\//.test(clean)) {
+        setStartError('Please use a full URL, for example https://github.com/owner/repo')
+        return
+      }
+    } else {
+      const lp = localPath.trim()
+      if (!lp) {
+        setStartError('Enter a local directory path to analyse.')
+        return
+      }
     }
     setSubmitting(true)
     setStartError(null)
@@ -50,14 +60,17 @@ function App() {
     setPollError(null)
     setView('overview')
     try {
-      const created = await api.createJob({ type: 'github', url: clean })
+      const created =
+        inputMode === 'url'
+          ? await api.createJob({ type: 'github', url: clean })
+          : await api.createJob({ type: 'local', url: '', localPath: localPath.trim() })
       setJob(created)
     } catch (e) {
       setStartError(e instanceof ApiError ? e.message : 'Failed to start analysis.')
     } finally {
       setSubmitting(false)
     }
-  }, [url])
+  }, [url, localPath, inputMode])
 
   useEffect(() => {
     if (!job) return
@@ -141,21 +154,65 @@ function App() {
               submit()
             }}
           >
-            <label className="block text-xs text-muted" htmlFor="repo-url">
-              Repository URL
-            </label>
-            <input
-              id="repo-url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://github.com/owner/repo"
-              className="w-full rounded-md border border-edge bg-ink-2 px-3 py-2 font-mono text-sm text-code placeholder:text-muted focus:border-teal focus:outline-none"
-              spellCheck={false}
-            />
+            <div className="flex rounded-md border border-edge p-0.5">
+              <button
+                type="button"
+                onClick={() => setInputMode('url')}
+                className={`flex-1 rounded px-3 py-1 font-mono text-xs transition ${
+                  inputMode === 'url' ? 'bg-teal text-ink' : 'text-muted hover:text-code'
+                }`}
+              >
+                GitHub URL
+              </button>
+              <button
+                type="button"
+                onClick={() => setInputMode('local')}
+                className={`flex-1 rounded px-3 py-1 font-mono text-xs transition ${
+                  inputMode === 'local' ? 'bg-teal text-ink' : 'text-muted hover:text-code'
+                }`}
+              >
+                Local path
+              </button>
+            </div>
+            {inputMode === 'url' ? (
+              <>
+                <label className="block text-xs text-muted" htmlFor="repo-url">
+                  Repository URL
+                </label>
+                <input
+                  id="repo-url"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://github.com/owner/repo"
+                  className="w-full rounded-md border border-edge bg-ink-2 px-3 py-2 font-mono text-sm text-code placeholder:text-muted focus:border-teal focus:outline-none"
+                  spellCheck={false}
+                />
+              </>
+            ) : (
+              <>
+                <label className="block text-xs text-muted" htmlFor="local-path">
+                  Local directory path
+                </label>
+                <input
+                  id="local-path"
+                  value={localPath}
+                  onChange={(e) => setLocalPath(e.target.value)}
+                  placeholder="/path/to/repo"
+                  className="w-full rounded-md border border-edge bg-ink-2 px-3 py-2 font-mono text-sm text-code placeholder:text-muted focus:border-teal focus:outline-none"
+                  spellCheck={false}
+                />
+                <p className="text-[10px] leading-relaxed text-muted">
+                  Requires the repository service to allow local paths (REPOSITORY_ALLOW_LOCAL=true).
+                </p>
+              </>
+            )}
             {startError && <p className="text-xs text-red-400">{startError}</p>}
             <button
               type="submit"
-              disabled={submitting || !url.trim()}
+              disabled={
+                submitting ||
+                (inputMode === 'url' ? !url.trim() : !localPath.trim())
+              }
               className="w-full rounded-md bg-teal px-4 py-2 text-sm font-medium text-ink transition hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting ? 'Starting…' : 'Start analysis'}
