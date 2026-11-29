@@ -16,7 +16,7 @@ jobs:
           go-version: '1.23'
       - name: Run Go tests (all services)
         run: |
-          for d in services/shared services/repository services/codeanalysis services/codeanalysis/analyzers services/graph services/report services/orchestrator services/ai services/gateway; do
+          for d in services/shared services/repository services/codeanalysis services/codeanalysis/analyzers services/graph services/report services/orchestrator services/ai services/gateway services/infrawise; do
             pushd "$d" >/dev/null
             go build ./...
             go vet ./...

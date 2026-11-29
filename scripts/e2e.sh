@@ -14,10 +14,8 @@ fail() { printf '\033[1;31m[e2e] FAIL:\033[0m %s\n' "$*"; exit 1; }
 log "gateway=$GATEWAY repo=$REPO"
 
 # 1. Health checks
-for svc in /healthz; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY$svc")
-  [[ "$code" == "200" ]] || fail "$svc returned $code"
-done
+code=$(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/healthz")
+[[ "$code" == "200" ]] || fail "gateway healthz returned $code"
 log "gateway health OK"
 
 # 2. Submit job
@@ -42,12 +40,13 @@ done
 log "job completed"
 
 # 4. Fetch result
-result=$(curl -s "$GATEWAY/api/v1/jobs/$job_id" | python3 -c 'import sys,json; d=json.load(sys.stdin)["data"]["result"]; print(d.get("graphId",""), d.get("reportId",""))')
+result=$(curl -s "$GATEWAY/api/v1/jobs/$job_id" | python3 -c 'import sys,json; d=json.load(sys.stdin)["data"]["result"]; print(d.get("graphId",""), d.get("reportId",""), d.get("infraReportId","") or "")')
 graph_id=$(echo "$result" | awk '{print $1}')
 report_id=$(echo "$result" | awk '{print $2}')
+infra_id=$(echo "$result" | awk '{print $3}')
 [[ -n "$graph_id" ]] || fail "no graphId in result"
 [[ -n "$report_id" ]] || fail "no reportId in result"
-log "graph=$graph_id report=$report_id"
+log "graph=$graph_id report=$report_id infra=$infra_id"
 
 # 5. Graph
 curl -s "$GATEWAY/api/v1/graphs/$graph_id" | python3 -c '
@@ -63,5 +62,18 @@ curl -s -o /tmp/devlens-report.md -w '%{http_code}' "$GATEWAY/api/v1/reports/$re
 [[ "$(cat /tmp/dl-code)" == "200" ]] || fail "report download failed"
 grep -q 'DevLens' /tmp/devlens-report.md || fail "report missing header"
 log "report download OK"
+
+# 7. InfraWise: if an infra report was produced, verify the API serves it.
+if [[ -n "$infra_id" ]]; then
+  curl -s "$GATEWAY/api/v1/infrawise/$infra_id" | python3 -c '
+import sys, json
+r = json.load(sys.stdin)["data"]
+assert r.get("reportId"), "infra report missing reportId"
+print(f"[e2e] infra report " + r.get("reportId") + ": " + str(len(r.get("resources", []))) + " resources")
+'
+  log "infrawise report OK"
+else
+  log "infrawise SKIPPED (no report produced)"
+fi
 
 log "ALL CHECKS PASSED"

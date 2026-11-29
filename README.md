@@ -1,15 +1,19 @@
 # DevLens
 
-DevLens is an open-source, microservices-based codebase visualization platform. Part 1 (`RepoMap`) analyzes a GitHub repository and produces an interactive architecture visualization: components, dependencies, API endpoints, data/messaging integrations, and infrastructure.
+DevLens is an open-source, microservices-based codebase visualization platform.
+
+- **Part 1 — RepoMap**: analyzes a GitHub repository (or local path) and produces an interactive architecture visualization: components, dependencies, API endpoints, data/messaging integrations, and infrastructure.
+- **Part 2 — InfraWise**: infrastructure intelligence — detects how an app is deployed, recommends suitable architectures, estimates cloud cost, and surfaces optimization opportunities.
 
 ## Features
 
 - **RepoMap analysis** — submit a GitHub URL, get a component/dependency/API/infra map.
 - **Interactive graph** — React Flow visualization with search, filter, and node detail (incoming/outgoing edges).
 - **Multi-view frontend** — Overview, Graph, Components, API, and Data views with report download.
+- **InfraWise** — infrastructure overview, deterministic architecture recommendations, itemized cost estimates (AWS/Azure/GCP sample catalogs), and evidence-based optimization center.
 - **AI enhancement (optional, disabled by default)** — provider-independent (OpenAI, Anthropic, Gemini, local/compatible). Users bring their own key; core analysis never depends on AI.
-- **Microservices architecture** — 8 Go services behind an API gateway, with PostgreSQL persistence.
-- **Security-first** — strict URL allowlist, path containment, size caps, secret redaction, key never exposed or logged.
+- **Microservices architecture** — 9 Go services behind an API gateway, with PostgreSQL persistence.
+- **Security-first** — strict URL allowlist, path containment, size caps, secret redaction, key never exposed or logged; InfraWise is read-only.
 
 ## Architecture
 
@@ -19,24 +23,20 @@ DevLens is an open-source, microservices-based codebase visualization platform. 
                        +-------+--------+
                                | /api/v1
                        +-------v--------+
-                       |  API Gateway   |  reverse proxy, rate limit, correlation IDs
+                       |  API Gateway   |  reverse proxy, rate limit, CORS, correlation IDs
                        +-------+--------+
                                |
-        +----------------------+--------------------+---------------------+
-        |                      |                    |                     |
-+-------v-------+  +-----------v----------+  +------v--------+  +------v-------+
-|   repository   |  |   orchestrator      |  |    graph      |  |    report     |
-| acquire/scan   |  | job pipeline (PG)   |  | graph builder  |  | markdown/json |
-+-------+--------+  +----------+----------+  +------+--------+  +------+-------+
-        |                    |                    |                     |
-+-------v---------------------v--------------------+---------------------v-------+
-|                           code analysis                                           |
-|  analyzers: Go AST, Java, Python (Flask/FastAPI), Node, infra YAML             |
-+---------------------------------------------------+------------------------------+
-                                                    |
-                                          +---------v---------+
-                                          |   AI (optional)  |  provider adapters
-                                          +-------------------+
+        +----------------------+--------------------+---------------------+--------------+
+        |                      |                    |                     |              |
++-------v-------+  +-----------v----------+  +------v--------+  +------v-------+  +------v--------+
+|   repository   |  |   orchestrator      |  |    graph      |  |    report     |  |  infrawise   |
+| acquire/scan   |  | job pipeline (PG)   |  | graph builder  |  | markdown/json |  | infra rec/cost |
++-------+--------+  +----------+----------+  +------+--------+  +------+-------+  +------+--------+
+        |                    |                    |                     |              |
++-------v---------------------v--------------------+---------------------v--------------v-------+
+|                           code analysis                                           |  ai (optional) |
+|  analyzers: Go AST, Java, Python (Flask/FastAPI), Node, deep infra YAML        |  provider adapters|
++---------------------------------------------------+------------------------------+---------------+
 ```
 
 ## Quick start
@@ -93,9 +93,20 @@ Alternatively, set environment variables for the AI service (used as defaults un
 - Secrets are redacted from logs via pattern + entropy detection.
 - AI keys never appear in logs, frontend source, reports, or commits.
 
+## InfraWise quick reference
+
+After any analysis, the header toggle switches to **InfraWise** (enabled once an infra report exists). It shows:
+
+- **Overview** — detected resource inventory, kind/provider distribution, warnings, and per-resource detail with source evidence.
+- **Recommendations** — deterministic architecture alternatives (VM / managed container / serverless / Kubernetes, where justified) with suitability, pros/cons, and trade-offs.
+- **Cost** — itemized monthly estimates with fixed vs usage split, provider/region, and an explicit disclaimer. Pricing uses **versioned sample catalogs** (clearly labeled, not live invoices); no cloud credentials are required.
+- **Optimizations** — prioritized, evidence-based cost/architecture improvements.
+
+InfraWise is **read-only**: it analyzes and recommends, never provisions. AI, when enabled, only adds labeled interpretations; it is never a source of truth for detection or pricing.
+
 ## Roadmap
 
-- **Part 2 — InfraWise**: infrastructure module (Docker/K8s/IaC analysis).
-- **Part 3 — ShipCheck**: release-readiness checks.
+- **Part 2 — InfraWise** ✅ implemented (infra detection, recommendations, cost estimation, optimization).
+- **Part 3 — ShipCheck**: release-readiness checks (future).
 
 These reuse the versioned IR and service backbone; no architectural rework required.

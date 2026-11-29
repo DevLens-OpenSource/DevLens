@@ -1,0 +1,147 @@
+openapi: 3.0.3
+info:
+  title: DevLens InfraWise API
+  version: 1.0.0
+  description: Infrastructure intelligence — detection, architecture recommendations, cost estimation, and optimization. Consumes the shared IR and is read-only.
+servers:
+  - url: http://localhost:8080/api/v1/infrawise
+paths:
+  /analyze:
+    post:
+      summary: Analyze an IR envelope and produce an InfraWise report
+      operationId: analyzeInfraWise
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyzeRequest'
+      responses:
+        '200':
+          description: InfraWise report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          description: Invalid IR schema version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /{reportId}:
+    get:
+      summary: Get a stored InfraWise report
+      operationId: getInfraWiseReport
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+components:
+  schemas:
+    Envelope:
+      type: object
+      required: [data]
+      properties:
+        data: {}
+        meta:
+          type: object
+          properties:
+            correlationId:
+              type: string
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+    AnalyzezeRequest:
+      type: object
+      required: [ir]
+      properties:
+        ir:
+          $ref: '#/components/schemas/IREnvelope'
+        jobId:
+          type: string
+        assumptions:
+          $ref: '#/components/schemas/WorkloadAssumptions'
+    IREnvelope:
+      type: object
+      required: [schemaVersion, irId]
+      properties:
+        schemaVersion:
+          type: string
+          enum: [1.0.0, 1.1.0]
+        irId:
+          type: string
+        source:
+          type: object
+        repository:
+          type: object
+        infraResources:
+          type: array
+          items:
+            $ref: '#/components/schemas/InfraResource'
+    InfraResource:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        subtype:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+        region:
+          type: string
+        config:
+          type: object
+        relationships:
+          type: array
+          items:
+            type: object
+        sourceEvidence:
+          type: array
+          items:
+            type: object
+        confidence:
+          type: string
+    WorkloadAssumptions:
+      type: object
+      properties:
+        expectedTraffic:
+          type: string
+        concurrentUsers:
+          type: integer
+        region:
+          type: string
+        availability:
+          type: string
+        currency:
+          type: string
+        set:
+          type: boolean
