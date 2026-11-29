@@ -30,6 +30,7 @@ type Result struct {
 	Databases    []ir.DatabaseIntegration
 	Messaging    []ir.MessagingIntegration
 	Infra        []ir.Infrastructure
+	InfraResources []ir.InfraResource
 	Unsupported  []ir.Unsupported
 }
 

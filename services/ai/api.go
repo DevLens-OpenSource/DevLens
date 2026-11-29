@@ -113,8 +113,8 @@ func (s *Service) handleDescribe(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	if req.IR.SchemaVersion != ir.SchemaVersion {
-		httpx.WriteError(w, serr.New(serr.CodeInvalidIRVersion, "IR schema version mismatch"))
+	if !ir.SupportsVersion(req.IR.SchemaVersion) {
+		httpx.WriteError(w, serr.New(serr.CodeInvalidIRVersion, "unsupported IR schema version: got "+req.IR.SchemaVersion))
 		return
 	}
 

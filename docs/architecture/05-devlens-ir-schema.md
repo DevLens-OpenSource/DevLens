@@ -1,6 +1,6 @@
 # DevLens IR — Intermediate Representation Schema
 
-**Version:** `1.0.0`
+**Version:** `1.1.0` (additive; `1.0.0` remains accepted by consumers)
 
 This is the shared, versioned data contract for every DevLens module. It is the contract consumed by the architecture graph service, report service, and (optionally) AI service. Future modules (InfraWise, ShipCheck) must consume the same model.
 
@@ -8,7 +8,8 @@ This is the shared, versioned data contract for every DevLens module. It is the 
 
 - The IR carries `schemaVersion` (semver) on every artifact envelope.
 - Schemas change **additively** within a minor version: new optional fields are allowed; removing/renaming a field is a major version bump.
-- All services validate the envelope version on ingestion; mismatched versions are rejected loudly rather than silently mis-parsed.
+- All services validate the envelope version on ingestion; **unsupported** versions are rejected loudly rather than silently mis-parsed.
+- Consumers accept `1.0.0` and `1.1.0` (`ir.SupportsVersion`); additive minor bumps do not break existing readers.
 - Contract tests pin the schema (see testing strategy).
 
 ## 2. Top-level envelope

@@ -137,6 +137,7 @@ func (s *Service) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	irEnv.Dependencies = analysis.Dependencies
 	irEnv.APIEndpoints = analysis.APIEndpoints
 	irEnv.Infra = analysis.Infra
+	irEnv.InfraResources = analysis.InfraResources
 	irEnv.Unsupported = analysis.Unsupported
 
 	httpx.WriteJSON(w, http.StatusOK, discoverResult{

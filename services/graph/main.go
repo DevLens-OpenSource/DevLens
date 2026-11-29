@@ -46,8 +46,8 @@ func (a *App) handleBuildGraph(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	if env.SchemaVersion != ir.SchemaVersion {
-		httpx.WriteError(w, errors.New(errors.CodeInvalidIRVersion, "IR schema version mismatch: got "+env.SchemaVersion))
+	if !ir.SupportsVersion(env.SchemaVersion) {
+		httpx.WriteError(w, errors.New(errors.CodeInvalidIRVersion, "unsupported IR schema version: got "+env.SchemaVersion))
 		return
 	}
 

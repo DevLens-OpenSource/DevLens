@@ -15,6 +15,7 @@ type analyzerResult struct {
 	Databases     []ir.DatabaseIntegration
 	Messaging     []ir.MessagingIntegration
 	Infra         []ir.Infrastructure
+	InfraResources []ir.InfraResource
 	Unsupported   []ir.Unsupported
 }
 
@@ -61,6 +62,7 @@ func (s *Service) runAnalyzers(ctx context.Context, r analyzers.Reader, files []
 			out.Databases = append(out.Databases, res.Databases...)
 			out.Messaging = append(out.Messaging, res.Messaging...)
 			out.Infra = append(out.Infra, res.Infra...)
+			out.InfraResources = append(out.InfraResources, res.InfraResources...)
 			out.Unsupported = append(out.Unsupported, res.Unsupported...)
 		}
 		parsed++

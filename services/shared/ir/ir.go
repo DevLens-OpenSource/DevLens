@@ -2,8 +2,23 @@
 // shared by every service. See docs/architecture/05-devlens-ir-schema.md.
 package ir
 
-// SchemaVersion is the current IR schema version.
-const SchemaVersion = "1.0.0"
+// SchemaVersion is the current IR schema version (additive minor bump for
+// InfraWise resource data; v1.0.0 remains valid input for consumers).
+const SchemaVersion = "1.1.0"
+
+// MinSchemaVersion is the oldest schema version this IR supports reading.
+const MinSchemaVersion = "1.0.0"
+
+// SupportsVersion reports whether an incoming schema version is within the
+// range this IR can safely process. Strict equality is intentionally avoided
+// so additive minor bumps do not break existing consumers; anything outside
+// the supported range is rejected loudly.
+func SupportsVersion(v string) bool {
+	if v == SchemaVersion || v == MinSchemaVersion {
+		return true
+	}
+	return false
+}
 
 // Envelope wraps an IR payload and its schema version.
 type Envelope struct {
@@ -19,6 +34,7 @@ type Envelope struct {
 	Messaging     []MessagingIntegration `json:"messagingIntegrations,omitempty"`
 	Infra         []Infrastructure `json:"infrastructure,omitempty"`
 	Relationships []Relationship `json:"relationships,omitempty"`
+	InfraResources []InfraResource `json:"infraResources,omitempty"`
 	Unsupported   []Unsupported `json:"unsupported,omitempty"`
 }
 
@@ -142,6 +158,63 @@ type Infrastructure struct {
 	Summary map[string]any `json:"summary,omitempty"`
 	SourceEvidence []Evidence `json:"sourceEvidence,omitempty"`
 	Confidence string `json:"confidence"`
+}
+
+// InfraResource is a rich, evidence-backed infrastructure resource detected by
+// InfraWise. It is additive to the IR: RepoMap consumers that only understand
+// v1.0.0 can ignore this field entirely.
+type InfraResource struct {
+	ID        string `json:"id"`
+	Kind      string `json:"kind"` // dockerfile|container|compose|k8s|helm|terraform|cft|pulumi|cloud|external
+	Subtype   string `json:"subtype,omitempty"` // e.g. Deployment, Service, Ingress, EC2, S3, rds
+	Name      string `json:"name,omitempty"`
+	Provider  string `json:"provider,omitempty"` // aws|azure|gcp|self-hosted|none
+	Region    string `json:"region,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+
+	// Config captures declared resource configuration. Environment variable
+	// references are stored as names only, never values (secrets excluded).
+	Config InfraConfig `json:"config"`
+
+	// Relationships link this resource to other resources/components.
+	Relationships []ResourceRelationship `json:"relationships,omitempty"`
+
+	// PricingHint is a normalized resource type used to select a cost line item.
+	PricingHint string `json:"pricingHint,omitempty"`
+
+	SourceEvidence []Evidence `json:"sourceEvidence,omitempty"`
+	Confidence    string     `json:"confidence"` // high|medium|low
+	UnsupportedNote string   `json:"unsupportedNote,omitempty"`
+}
+
+// InfraConfig holds declared resource configuration fields.
+type InfraConfig struct {
+	Image       string          `json:"image,omitempty"`
+	Replicas   *int           `json:"replicas,omitempty"`
+	CPU        string          `json:"cpu,omitempty"`
+	Memory     string          `json:"memory,omitempty"`
+	Storage    string          `json:"storage,omitempty"`
+	Ports      []string        `json:"ports,omitempty"`
+	Volumes    []string        `json:"volumes,omitempty"`
+	Networks   []string        `json:"networks,omitempty"`
+	EnvRefs    []string        `json:"envRefs,omitempty"` // names only
+	Limits     *ResourceLimits `json:"limits,omitempty"`
+	ClassName   string          `json:"storageClassName,omitempty"`
+	ServiceType string          `json:"serviceType,omitempty"`
+}
+
+// ResourceLimits captures declared container resource requests/limits.
+type ResourceLimits struct {
+	RequestCPU    string `json:"requestCpu,omitempty"`
+	RequestMemory string `json:"requestMemory,omitempty"`
+	LimitCPU      string `json:"limitCpu,omitempty"`
+	LimitMemory   string `json:"limitMemory,omitempty"`
+}
+
+// ResourceRelationship is a directed relationship between two resources.
+type ResourceRelationship struct {
+	Kind string `json:"kind"` // depends-on|exposes|uses-volume|uses-network|deploys-to|references-secret|managed-by
+	To   string `json:"to"`
 }
 
 // Relationship is a general relationship between two IR entities.

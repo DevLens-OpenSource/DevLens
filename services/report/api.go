@@ -27,8 +27,8 @@ func (a *App) handleCreateReport(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	if req.IR.SchemaVersion != ir.SchemaVersion {
-		httpx.WriteError(w, serr.New(serr.CodeInvalidIRVersion, "IR schema version mismatch: got "+req.IR.SchemaVersion))
+	if !ir.SupportsVersion(req.IR.SchemaVersion) {
+		httpx.WriteError(w, serr.New(serr.CodeInvalidIRVersion, "unsupported IR schema version: got "+req.IR.SchemaVersion))
 		return
 	}
 	if req.Format == "" {
