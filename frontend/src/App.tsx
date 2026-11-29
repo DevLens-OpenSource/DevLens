@@ -5,6 +5,7 @@ import { GraphView } from './components/GraphView'
 import { RepoOverview } from './components/RepoOverview'
 import { NodeListView } from './components/NodeListView'
 import { AISettings } from './components/AISettings'
+import { JobList } from './components/JobList'
 import { InfraOverview } from './components/infrawise/InfraOverview'
 import { CostExplorer } from './components/infrawise/CostExplorer'
 import { Recommendations } from './components/infrawise/Recommendations'
@@ -101,6 +102,7 @@ function App() {
           ? await api.createJob({ type: 'github', url: clean })
           : await api.createJob({ type: 'local', url: '', localPath: localPath.trim() })
       setJob(created)
+      localStorage.setItem('devlens.activeJob', JSON.stringify(created))
     } catch (e) {
       setStartError(e instanceof ApiError ? e.message : 'Failed to start analysis.')
     } finally {
@@ -165,6 +167,45 @@ function App() {
       setDownloading(false)
     }
   }, [graph, job, downloading])
+
+  const loadJob = useCallback(async (target: Job) => {
+    setJob(target)
+    setStartError(null)
+    setPollError(null)
+    if (target.status === 'completed') {
+      if (target.result?.graphId) {
+        try {
+          const g = await api.getGraph(target.result.graphId)
+          setGraph(g)
+        } catch {}
+      }
+      if (target.result?.infraReportId) {
+        try {
+          const ir = await api.getInfraReport(target.result.infraReportId)
+          setInfraReport(ir)
+        } catch {}
+      }
+      if (target.result?.shipCheckReportId) {
+        try {
+          const sc = await api.getShipCheckReport(target.result.shipCheckReportId)
+          setShipReport(sc)
+        } catch {}
+      }
+    }
+  }, [])
+
+  // Restore the last active job on reload.
+  useEffect(() => {
+    const saved = localStorage.getItem('devlens.activeJob')
+    if (!saved) return
+    try {
+      const parsed = JSON.parse(saved) as Job
+      loadJob(parsed)
+    } catch {
+      localStorage.removeItem('devlens.activeJob')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const terminal = job?.status === 'completed' || job?.status === 'failed' || job?.status === 'cancelled'
 
@@ -326,6 +367,14 @@ function App() {
               {pollError && <p className="mt-3 text-xs text-red-400">{pollError}</p>}
             </div>
           )}
+
+          <JobList
+            activeJobId={job?.jobId}
+            onSelect={(j) => {
+              localStorage.setItem('devlens.activeJob', JSON.stringify(j))
+              loadJob(j)
+            }}
+          />
         </aside>
 
         <main className="min-w-0 flex-1">

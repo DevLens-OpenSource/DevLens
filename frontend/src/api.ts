@@ -1,47 +1,8 @@
 // Typed client for the DevLens Gateway API.
 
-import type { InfraWiseReport, ShipCheckReport, ShipAssessment, ShipFinding } from './types'
+import type { InfraWiseReport, ShipCheckReport, ShipAssessment, ShipFinding, Job, Graph, GraphNode, GraphEdge } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
-
-export interface Job {
-  jobId: string
-  status: 'pending' | 'acquiring' | 'analysing' | 'assembling' | 'completed' | 'failed' | 'cancelled'
-  progress: number
-  source: { type: string; url?: string; localPath?: string }
-  createdAt: string
-  updatedAt: string
-  steps?: { name: string; status: string; detail?: string }[]
-  errors?: { code: string; message: string }[]
-  result?: { graphId?: string; reportId?: string; sourceId?: string; infraReportId?: string; shipCheckReportId?: string }
-}
-
-export interface GraphNode {
-  id: string
-  type: string
-  label: string
-  meta?: Record<string, string>
-}
-
-export interface GraphEdge {
-  id: string
-  source: string
-  target: string
-  kind: string
-  label?: string
-}
-
-export interface Graph {
-  graphId: string
-  nodes: GraphNode[]
-  edges: GraphEdge[]
-}
-
-export interface Report {
-  reportId: string
-  format: string
-  content: string
-}
 
 export class ApiError extends Error {
   constructor(public code: string, message: string) {
@@ -131,3 +92,6 @@ export const api = {
     })
   },
 }
+
+// Re-export canonical types from ./types for API consumers.
+export type { Job, Graph, GraphNode, GraphEdge }

@@ -29,6 +29,7 @@ export interface JobResult {
   reportId?: string
   sourceId?: string
   infraReportId?: string
+  shipCheckReportId?: string
 }
 
 export interface Job {

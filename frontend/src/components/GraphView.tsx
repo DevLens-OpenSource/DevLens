@@ -27,7 +27,7 @@ const NODE_COLORS: Record<string, string> = {
   repository: '#e2e8f0',
 }
 
-type GraphNodeData = { label: string; type: string } & Record<string, unknown>
+type GraphNodeData = { label: string; type: string; dimmed?: boolean } & Record<string, unknown>
 
 type CustomGraphNode = Node<GraphNodeData>
 
@@ -36,7 +36,12 @@ function GraphNodeCard({ data }: NodeProps<CustomGraphNode>) {
   return (
     <>
       <Handle type="target" position={Position.Top} />
-      <div className="rounded-md border bg-panel px-3 py-2 shadow-sm" style={{ borderColor: color }}>
+      <div
+        className={`rounded-md border bg-panel px-3 py-2 shadow-sm transition-all duration-200 ${
+          data.dimmed ? 'opacity-25' : 'opacity-100'
+        }`}
+        style={{ borderColor: color }}
+      >
         <div className="font-mono text-xs text-code">{data.label}</div>
         <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wide" style={{ color }}>
           {data.type}
@@ -68,6 +73,18 @@ export function GraphView({ graph, job, onDownloadReport }: { graph: Graph; job:
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
 
+  const [focusId, setFocusId] = useState<string | null>(null)
+
+  const focusNeighbors = useMemo(() => {
+    if (!focusId) return new Set<string>()
+    const ids = new Set<string>([focusId])
+    for (const e of graph.edges) {
+      if (e.source === focusId) ids.add(e.target)
+      if (e.target === focusId) ids.add(e.source)
+    }
+    return ids
+  }, [focusId, graph.edges])
+
   const visibleEdges = useMemo(
     () => graph.edges.filter((e) => filteredIds.has(e.source) && filteredIds.has(e.target)),
     [graph, filteredIds],
@@ -79,7 +96,7 @@ export function GraphView({ graph, job, onDownloadReport }: { graph: Graph; job:
         id: n.id,
         type: 'graphNode',
         position: { x: (i % 5) * 190 + 40, y: Math.floor(i / 5) * 120 + 40 },
-        data: { label: n.label, type: n.type },
+        data: { label: n.label, type: n.type, dimmed: !!focusId && !focusNeighbors.has(n.id) },
       })),
     )
     setEdges(
@@ -91,14 +108,21 @@ export function GraphView({ graph, job, onDownloadReport }: { graph: Graph; job:
         type: 'smoothstep',
       })),
     )
-  }, [filtered, visibleEdges, setNodes, setEdges])
+  }, [filtered, visibleEdges, focusId, focusNeighbors, setNodes, setEdges])
 
   const onNodeClick = useCallback(
     (_: React.MouseEvent, node: Node) => {
-      setSelected(graph.nodes.find((n) => n.id === node.id) ?? null)
+      const n = graph.nodes.find((x) => x.id === node.id) ?? null
+      setSelected(n)
+      setFocusId(n ? n.id : null)
     },
     [graph],
   )
+
+  const onPaneClick = useCallback(() => {
+    setSelected(null)
+    setFocusId(null)
+  }, [])
 
   const types = useMemo(() => Array.from(new Set(graph.nodes.map((n) => n.type))).sort(), [graph])
 
@@ -143,6 +167,7 @@ export function GraphView({ graph, job, onDownloadReport }: { graph: Graph; job:
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
             fitView
             minZoom={0.2}
