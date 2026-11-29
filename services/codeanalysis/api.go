@@ -113,9 +113,13 @@ func (s *Service) handleDiscover(w http.ResponseWriter, r *http.Request) {
 		langs = append(langs, languageStat{Language: name, FileCount: n})
 	}
 
-	// Build a minimal IR envelope so downstream graph/report services can
-	// consume it without re-parsing. The source location is the real
-	// repository URL, not the internal source id.
+	// Run analyzers over the repository files to extract components,
+	// dependencies, API endpoints, and infrastructure. The Reader fetches
+	// file content from the Repository Service (which enforces containment).
+	reader := NewRepoReader(s.repoBase, req.SourceID)
+	analysis := s.runAnalyzers(r.Context(), reader, env.Data.Files)
+
+	// Build the IR envelope; enrich it with analyzer findings.
 	total := 0
 	for _, n := range counts {
 		total += n
@@ -129,6 +133,11 @@ func (s *Service) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	for _, l := range langs {
 		irEnv.Repository.Languages = append(irEnv.Repository.Languages, ir.Language{Name: l.Language, Percentage: 100 * float64(l.FileCount) / float64(total)})
 	}
+	irEnv.Components = analysis.Components
+	irEnv.Dependencies = analysis.Dependencies
+	irEnv.APIEndpoints = analysis.APIEndpoints
+	irEnv.Infra = analysis.Infra
+	irEnv.Unsupported = analysis.Unsupported
 
 	httpx.WriteJSON(w, http.StatusOK, discoverResult{
 		SourceID: req.SourceID,
