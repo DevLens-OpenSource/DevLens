@@ -5,10 +5,17 @@ import { GraphView } from './components/GraphView'
 import { RepoOverview } from './components/RepoOverview'
 import { NodeListView } from './components/NodeListView'
 import { AISettings } from './components/AISettings'
+import { InfraOverview } from './components/infrawise/InfraOverview'
+import { CostExplorer } from './components/infrawise/CostExplorer'
+import { Recommendations } from './components/infrawise/Recommendations'
+import { OptimizationCenter } from './components/infrawise/OptimizationCenter'
+import type { InfraWiseReport } from './types'
 
 const POLL_MS = 1500
 
 type View = 'overview' | 'graph' | 'components' | 'api' | 'data'
+type InfraView = 'infra-overview' | 'infra-recommendations' | 'infra-cost' | 'infra-optimizations'
+type Mode = 'repomap' | 'infrawise'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -18,13 +25,23 @@ const VIEWS: { id: View; label: string }[] = [
   { id: 'data', label: 'Data' },
 ]
 
+const INFRA_VIEWS: { id: InfraView; label: string }[] = [
+  { id: 'infra-overview', label: 'Overview' },
+  { id: 'infra-recommendations', label: 'Recommendations' },
+  { id: 'infra-cost', label: 'Cost' },
+  { id: 'infra-optimizations', label: 'Optimizations' },
+]
+
 function App() {
   const [url, setUrl] = useState('')
   const [inputMode, setInputMode] = useState<'url' | 'local'>('url')
   const [localPath, setLocalPath] = useState('')
   const [job, setJob] = useState<Job | null>(null)
   const [graph, setGraph] = useState<Graph | null>(null)
+  const [infraReport, setInfraReport] = useState<InfraWiseReport | null>(null)
+  const [mode, setMode] = useState<Mode>('repomap')
   const [view, setView] = useState<View>('overview')
+  const [infraView, setInfraView] = useState<InfraView>('infra-overview')
   const [startError, setStartError] = useState<string | null>(null)
   const [pollError, setPollError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -57,8 +74,11 @@ function App() {
     setSubmitting(true)
     setStartError(null)
     setGraph(null)
+    setInfraReport(null)
     setPollError(null)
     setView('overview')
+    setInfraView('infra-overview')
+    setMode('repomap')
     try {
       const created =
         inputMode === 'url'
@@ -82,9 +102,15 @@ function App() {
         const updated = await api.getJob(job.jobId)
         setJob(updated)
         setPollError(null)
-        if (updated.status === 'completed' && updated.result?.graphId) {
-          const g = await api.getGraph(updated.result.graphId)
-          setGraph(g)
+        if (updated.status === 'completed') {
+          if (updated.result?.graphId) {
+            const g = await api.getGraph(updated.result.graphId)
+            setGraph(g)
+          }
+          if (updated.result?.infraReportId) {
+            const ir = await api.getInfraReport(updated.result.infraReportId)
+            setInfraReport(ir)
+          }
         }
         if (updated.status === 'failed') {
           const msg = updated.errors?.[0]?.message ?? 'Analysis failed.'
@@ -127,7 +153,26 @@ function App() {
       <header className="flex items-center justify-between border-b border-edge px-6 py-3">
         <div className="flex items-baseline gap-3">
           <span className="font-mono text-lg font-semibold tracking-tight text-teal">DevLens</span>
-          <span className="font-mono text-xs text-muted">RepoMap / 1.0</span>
+          <div className="flex rounded-md border border-edge p-0.5">
+            <button
+              onClick={() => setMode('repomap')}
+              className={`rounded px-3 py-0.5 font-mono text-xs transition ${
+                mode === 'repomap' ? 'bg-teal text-ink' : 'text-muted hover:text-code'
+              }`}
+            >
+              RepoMap
+            </button>
+            <button
+              onClick={() => setMode('infrawise')}
+              disabled={!infraReport}
+              className={`rounded px-3 py-0.5 font-mono text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                mode === 'infrawise' ? 'bg-teal text-ink' : 'text-muted hover:text-code'
+              }`}
+              title={infraReport ? 'Open InfraWise' : 'Run an analysis to generate infra reports'}
+            >
+              InfraWise
+            </button>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -254,7 +299,31 @@ function App() {
         </aside>
 
         <main className="min-w-0 flex-1">
-          {graph && job ? (
+          {mode === 'infrawise' && infraReport ? (
+            <div className="flex h-full flex-col">
+              <div className="flex items-center gap-1 border-b border-edge px-4 pt-2">
+                {INFRA_VIEWS.map((v) => (
+                  <button
+                    key={v.id}
+                    onClick={() => setInfraView(v.id)}
+                    className={`rounded-t-md px-4 py-2 font-mono text-xs transition ${
+                      infraView === v.id
+                        ? 'border border-b-0 border-edge bg-panel text-teal'
+                        : 'text-muted hover:text-code'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+              <div className="min-h-0 flex-1">
+                {infraView === 'infra-overview' && <InfraOverview report={infraReport} />}
+                {infraView === 'infra-recommendations' && <Recommendations report={infraReport} />}
+                {infraView === 'infra-cost' && <CostExplorer report={infraReport} />}
+                {infraView === 'infra-optimizations' && <OptimizationCenter report={infraReport} />}
+              </div>
+            </div>
+          ) : graph && job ? (
             <div className="flex h-full flex-col">
               <div className="flex items-center gap-1 border-b border-edge px-4 pt-2">
                 {VIEWS.map((v) => (

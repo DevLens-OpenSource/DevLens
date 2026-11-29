@@ -1,5 +1,7 @@
 // Typed client for the DevLens Gateway API.
 
+import type { InfraWiseReport } from './types'
+
 const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
 
 export interface Job {
@@ -11,7 +13,7 @@ export interface Job {
   updatedAt: string
   steps?: { name: string; status: string; detail?: string }[]
   errors?: { code: string; message: string }[]
-  result?: { graphId?: string; reportId?: string; sourceId?: string }
+  result?: { graphId?: string; reportId?: string; sourceId?: string; infraReportId?: string }
 }
 
 export interface GraphNode {
@@ -105,5 +107,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(cfg),
     })
+  },
+  getInfraReport(reportId: string) {
+    return request<InfraWiseReport>(`/infrawise/${encodeURIComponent(reportId)}`)
   },
 }
