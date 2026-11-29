@@ -134,6 +134,7 @@ function App() {
             onClick={() => setAiSettingsOpen(true)}
             className="font-mono text-xs text-muted transition hover:text-teal"
             title="AI settings"
+            aria-label="Configure AI settings"
           >
             AI {aiEnabled ? 'enabled' : 'disabled'}
           </button>
