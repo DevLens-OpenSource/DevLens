@@ -22,7 +22,7 @@ func main() {
 
 	port := ":" + config.Get("PORT", "8083")
 	log.Info("code analysis service listening", "port", port)
-	stack := httpx.WithRecovery(log)(httpx.WithAccessLog(log)(httpx.WithCorrelationID(mux)))
+	stack := httpx.WithRecovery(log)(httpx.WithCorrelationID(httpx.WithAccessLog(log)(mux)))
 	if err := http.ListenAndServe(port, stack); err != nil {
 		log.Error("server error", "err", err)
 		os.Exit(1)

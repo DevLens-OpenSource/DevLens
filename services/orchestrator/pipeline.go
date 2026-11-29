@@ -10,6 +10,7 @@ import (
 	"time"
 
 	serr "github.com/devlens/shared/errors"
+	"github.com/devlens/shared/httpx"
 	"github.com/devlens/shared/ir"
 	"github.com/devlens/shared/logging"
 )
@@ -30,7 +31,7 @@ func NewPipeline(repoBase, codeBase, graphBase, reportBase string, log *logging.
 		codeBase:  codeBase,
 		graphBase: graphBase,
 		reportBase: reportBase,
-		client:    &http.Client{Timeout: 5 * time.Minute},
+		client:    httpx.NewClient(5 * time.Minute),
 		log:       log,
 	}
 }

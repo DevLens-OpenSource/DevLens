@@ -34,7 +34,7 @@ func main() {
 		}
 	}
 
-	stack := httpx.WithRecovery(log)(httpx.WithAccessLog(log)(httpx.WithCorrelationID(g)))
+	stack := httpx.WithRecovery(log)(httpx.WithCorrelationID(httpx.WithAccessLog(log)(g)))
 
 	port := ":" + config.Get("PORT", "8080")
 	log.Info("gateway listening", "port", port)

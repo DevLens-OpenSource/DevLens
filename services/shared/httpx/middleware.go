@@ -95,3 +95,42 @@ func (w *statusWriter) WriteHeader(code int) {
 func withCorrelationID(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, CorrelationIDKey, id)
 }
+
+// CorrelationTransport is an http.RoundTripper that injects the correlation
+// ID from the outgoing request context into the X-Correlation-Id header.
+// It is used on outbound service-to-service calls so a single analysis job
+// can be traced across the whole pipeline. The header is only set if the
+// caller did not already provide one.
+type CorrelationTransport struct {
+	Base http.RoundTripper
+}
+
+func (t *CorrelationTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Header.Get(HeaderCorrelationID) == "" {
+		if id := correlationIDFromContext(req.Context()); id != "" {
+			req.Header.Set(HeaderCorrelationID, id)
+		}
+	}
+	base := t.Base
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	return base.RoundTrip(req)
+}
+
+func correlationIDFromContext(ctx context.Context) string {
+	if v, ok := ctx.Value(CorrelationIDKey).(string); ok {
+		return v
+	}
+	return ""
+}
+
+// NewClient returns an http.Client with the correlation-propagating transport.
+// Timeout can be zero for no timeout; callers set their own per-request or
+// client-level timeout as needed.
+func NewClient(timeout time.Duration) *http.Client {
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: &CorrelationTransport{},
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	serr "github.com/devlens/shared/errors"
+	"github.com/devlens/shared/httpx"
 )
 
 // RepoReader fetches file content from the Repository Service's internal
@@ -23,7 +24,7 @@ func NewRepoReader(repoBase, sourceID string) *RepoReader {
 	return &RepoReader{
 		repoBase: repoBase,
 		sourceID: sourceID,
-		client:   &http.Client{Timeout: 60 * time.Second},
+		client:   httpx.NewClient(60 * time.Second),
 	}
 }
 

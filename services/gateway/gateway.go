@@ -123,6 +123,14 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Forward the correlation ID to the upstream service so the whole
+	// pipeline can be traced to the original client request.
+	if r.Header.Get(httpx.HeaderCorrelationID) == "" {
+		if id := httpx.CorrelationID(r); id != "" {
+			r.Header.Set(httpx.HeaderCorrelationID, id)
+		}
+	}
+
 	// Preserve the path: proxy to the same path under the target service.
 	route.Proxy.ServeHTTP(w, r)
 }

@@ -50,10 +50,16 @@ func (a *App) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 
 	// Kick off the pipeline asynchronously with a detached context.
 	// The request context is cancelled when the handler returns, so use a
-	// fresh context with its own timeout for the background work.
+	// fresh context with its own timeout for the background work. We carry
+	// the incoming correlation ID into the detached context so the whole
+	// pipeline can be traced to the original request.
+	corrID := httpx.CorrelationID(r)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 		defer cancel()
+		if corrID != "" {
+			ctx = context.WithValue(ctx, httpx.CorrelationIDKey, corrID)
+		}
 		a.pipeline.run(ctx, job)
 		_ = a.store.Update(job)
 	}()
