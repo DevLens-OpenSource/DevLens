@@ -148,6 +148,18 @@ services:
     networks:
       - devlens
 
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/build/frontend.Dockerfile
+    container_name: devlens-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - gateway
+    networks:
+      - devlens
+
 volumes:
   pgdata:
   repodata:

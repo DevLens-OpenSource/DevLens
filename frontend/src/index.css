@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@theme {
+  --color-ink: #0b1120;
+  --color-ink-2: #101a2e;
+  --color-panel: #0f172a;
+  --color-panel-2: #172033;
+  --color-edge: #243047;
+  --color-amber: #f5a524;
+  --color-teal: #2dd4bf;
+  --color-lilac: #a78bfa;
+  --color-muted: #8b98b0;
+  --color-code: #d7e2f4;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-code);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+/* Fine grid backdrop for the canvas area. */
+.grid-backdrop {
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(var(--color-edge) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-edge) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* React Flow overrides for the dark instrument theme. */
+.react-flow__node {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.react-flow__handle {
+  background: var(--color-teal);
+  width: 8px;
+  height: 8px;
+}
+
+.react-flow__edge-path {
+  stroke: var(--color-edge);
+  stroke-width: 1.5;
+}
+
+.react-flow__minimap {
+  background: rgba(11, 17, 32, 0.85);
+  border: 1px solid var(--color-edge);
+  border-radius: 8px;
+}
+
+.react-flow__controls button {
+  background: var(--color-panel-2);
+  border-bottom: 1px solid var(--color-edge);
+  color: var(--color-code);
+}
+
+.react-flow__controls button:hover {
+  background: var(--color-ink-2);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-panel-2);
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
