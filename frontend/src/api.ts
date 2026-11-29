@@ -1,6 +1,6 @@
 // Typed client for the DevLens Gateway API.
 
-import type { InfraWiseReport } from './types'
+import type { InfraWiseReport, ShipCheckReport, ShipAssessment, ShipFinding } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
 
@@ -13,7 +13,7 @@ export interface Job {
   updatedAt: string
   steps?: { name: string; status: string; detail?: string }[]
   errors?: { code: string; message: string }[]
-  result?: { graphId?: string; reportId?: string; sourceId?: string; infraReportId?: string }
+  result?: { graphId?: string; reportId?: string; sourceId?: string; infraReportId?: string; shipCheckReportId?: string }
 }
 
 export interface GraphNode {
@@ -110,5 +110,24 @@ export const api = {
   },
   getInfraReport(reportId: string) {
     return request<InfraWiseReport>(`/infrawise/${encodeURIComponent(reportId)}`)
+  },
+  getShipCheckReport(reportId: string) {
+    return request<ShipCheckReport>(`/shipcheck/${encodeURIComponent(reportId)}`)
+  },
+  getShipFindings(reportId: string, severity?: string) {
+    const q = severity ? `?severity=${encodeURIComponent(severity)}` : ''
+    return request<ShipFinding[]>(`/shipcheck/${encodeURIComponent(reportId)}/findings${q}`)
+  },
+  getShipAssessment(reportId: string) {
+    return request<ShipAssessment>(`/shipcheck/${encodeURIComponent(reportId)}/assessment`)
+  },
+  exportShipCheck(reportId: string, format: 'json' | 'markdown' | 'sarif') {
+    return fetch(`${BASE}/shipcheck/${encodeURIComponent(reportId)}/export?format=${format}`)
+  },
+  suppressShipFinding(reportId: string, findingId: string, suppressed: boolean) {
+    return request<{ ok: boolean }>(`/shipcheck/${encodeURIComponent(reportId)}/suppress`, {
+      method: 'POST',
+      body: JSON.stringify({ findingId, suppressed }),
+    })
   },
 }

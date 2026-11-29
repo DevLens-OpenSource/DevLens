@@ -22,17 +22,19 @@ type Pipeline struct {
 	graphBase string
 	reportBase string
 	infraBase string
+	shipBase string
 	client    *http.Client
 	log       *logging.Logger
 }
 
-func NewPipeline(repoBase, codeBase, graphBase, reportBase, infraBase string, log *logging.Logger) *Pipeline {
+func NewPipeline(repoBase, codeBase, graphBase, reportBase, infraBase, shipBase string, log *logging.Logger) *Pipeline {
 	return &Pipeline{
 		repoBase:  repoBase,
 		codeBase:  codeBase,
 		graphBase: graphBase,
 		reportBase: reportBase,
 		infraBase: infraBase,
+		shipBase: shipBase,
 		client:    httpx.NewClient(5 * time.Minute),
 		log:       log,
 	}
@@ -192,6 +194,38 @@ func (p *Pipeline) analyzeInfra(ctx context.Context, irEnv *ir.Envelope, jobID s
 	return env.Data.ReportID, nil
 }
 
+// analyzeShipCheck asks the ShipCheck service to assess production readiness.
+// It is non-fatal: failures do not fail the job; RepoMap and InfraWise
+// results remain intact.
+func (p *Pipeline) analyzeShipCheck(ctx context.Context, irEnv *ir.Envelope, jobID, sourceID string) (string, error) {
+	if p.shipBase == "" {
+		return "", serr.New(serr.CodeInternal, "shipcheck service not configured")
+	}
+	status, body, err := p.postJSON(ctx, p.shipBase+"/api/v1/shipcheck/analyze", map[string]any{
+		"ir":       irEnv,
+		"jobId":    jobID,
+		"sourceId": sourceID,
+	})
+	if err != nil {
+		return "", serr.Wrap(serr.CodeInternal, "shipcheck service unreachable", err)
+	}
+	if status >= 300 {
+		return "", serr.New(serr.CodeInternal, "shipcheck returned "+fmt.Sprint(status))
+	}
+	var env struct {
+		Data struct {
+			ReportID string `json:"reportId"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return "", serr.Wrap(serr.CodeInternal, "bad shipcheck response", err)
+	}
+	if env.Data.ReportID == "" {
+		return "", serr.New(serr.CodeInternal, "shipcheck returned no reportId")
+	}
+	return env.Data.ReportID, nil
+}
+
 // run executes the pipeline steps for a job.
 func (p *Pipeline) run(ctx context.Context, job *Job) {
 	job.SetStatus(StatusAcquiring)
@@ -253,6 +287,16 @@ func (p *Pipeline) run(ctx context.Context, job *Job) {
 		job.SetStep("infrawise", "done", "infra="+infraID)
 	}
 
+	// ShipCheck is optional and non-fatal: failures must never break RepoMap
+	// or InfraWise results.
+	job.SetStep("shipcheck", "running", "")
+	shipID, shipErr := p.analyzeShipCheck(ctx, irEnv, job.ID, sourceID)
+	if shipErr != nil {
+		job.SetStep("shipcheck", "failed", shipErr.Error())
+	} else {
+		job.SetStep("shipcheck", "done", "ship="+shipID)
+	}
+
 	if job.Result == nil {
 		job.Result = &JobResult{}
 	}
@@ -260,6 +304,9 @@ func (p *Pipeline) run(ctx context.Context, job *Job) {
 	job.Result.ReportID = reportID
 	if infraErr == nil {
 		job.Result.InfraReportID = infraID
+	}
+	if shipErr == nil {
+		job.Result.ShipCheckReportID = shipID
 	}
 
 	job.SetStatus(StatusCompleted)

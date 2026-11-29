@@ -9,13 +9,16 @@ import { InfraOverview } from './components/infrawise/InfraOverview'
 import { CostExplorer } from './components/infrawise/CostExplorer'
 import { Recommendations } from './components/infrawise/Recommendations'
 import { OptimizationCenter } from './components/infrawise/OptimizationCenter'
-import type { InfraWiseReport } from './types'
+import type { InfraWiseReport, ShipCheckReport, ShipFinding } from './types'
+import { ShipCheckOverview } from './components/shipcheck/ShipCheckOverview'
+import { ShipCheckFindings } from './components/shipcheck/ShipCheckFindings'
 
 const POLL_MS = 1500
 
 type View = 'overview' | 'graph' | 'components' | 'api' | 'data'
 type InfraView = 'infra-overview' | 'infra-recommendations' | 'infra-cost' | 'infra-optimizations'
-type Mode = 'repomap' | 'infrawise'
+type ShipView = 'ship-overview' | 'ship-security' | 'ship-reliability' | 'ship-testing' | 'ship-deployment' | 'ship-operations'
+type Mode = 'repomap' | 'infrawise' | 'shipcheck'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -32,6 +35,15 @@ const INFRA_VIEWS: { id: InfraView; label: string }[] = [
   { id: 'infra-optimizations', label: 'Optimizations' },
 ]
 
+const SHIP_VIEWS: { id: ShipView; label: string; category?: ShipFinding['category'] }[] = [
+  { id: 'ship-overview', label: 'Overview' },
+  { id: 'ship-security', label: 'Security', category: 'security' },
+  { id: 'ship-reliability', label: 'Reliability', category: 'reliability' },
+  { id: 'ship-testing', label: 'Testing & CI', category: 'testing' },
+  { id: 'ship-deployment', label: 'Deployment', category: 'deployment' },
+  { id: 'ship-operations', label: 'Operations', category: 'operations' },
+]
+
 function App() {
   const [url, setUrl] = useState('')
   const [inputMode, setInputMode] = useState<'url' | 'local'>('url')
@@ -39,9 +51,11 @@ function App() {
   const [job, setJob] = useState<Job | null>(null)
   const [graph, setGraph] = useState<Graph | null>(null)
   const [infraReport, setInfraReport] = useState<InfraWiseReport | null>(null)
+  const [shipReport, setShipReport] = useState<ShipCheckReport | null>(null)
   const [mode, setMode] = useState<Mode>('repomap')
   const [view, setView] = useState<View>('overview')
   const [infraView, setInfraView] = useState<InfraView>('infra-overview')
+  const [shipView, setShipView] = useState<ShipView>('ship-overview')
   const [startError, setStartError] = useState<string | null>(null)
   const [pollError, setPollError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -75,9 +89,11 @@ function App() {
     setStartError(null)
     setGraph(null)
     setInfraReport(null)
+    setShipReport(null)
     setPollError(null)
     setView('overview')
     setInfraView('infra-overview')
+    setShipView('ship-overview')
     setMode('repomap')
     try {
       const created =
@@ -110,6 +126,10 @@ function App() {
           if (updated.result?.infraReportId) {
             const ir = await api.getInfraReport(updated.result.infraReportId)
             setInfraReport(ir)
+          }
+          if (updated.result?.shipCheckReportId) {
+            const sc = await api.getShipCheckReport(updated.result.shipCheckReportId)
+            setShipReport(sc)
           }
         }
         if (updated.status === 'failed') {
@@ -171,6 +191,16 @@ function App() {
               title={infraReport ? 'Open InfraWise' : 'Run an analysis to generate infra reports'}
             >
               InfraWise
+            </button>
+            <button
+              onClick={() => setMode('shipcheck')}
+              disabled={!shipReport}
+              className={`rounded px-3 py-0.5 font-mono text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                mode === 'shipcheck' ? 'bg-amber text-ink' : 'text-muted hover:text-code'
+              }`}
+              title={shipReport ? 'Open ShipCheck' : 'Run an analysis to generate readiness reports'}
+            >
+              ShipCheck
             </button>
           </div>
         </div>
@@ -299,7 +329,35 @@ function App() {
         </aside>
 
         <main className="min-w-0 flex-1">
-          {mode === 'infrawise' && infraReport ? (
+          {mode === 'shipcheck' && shipReport ? (
+            <div className="flex h-full flex-col">
+              <div className="flex items-center gap-1 border-b border-edge px-4 pt-2">
+                {SHIP_VIEWS.map((v) => (
+                  <button
+                    key={v.id}
+                    onClick={() => setShipView(v.id)}
+                    className={`rounded-t-md px-4 py-2 font-mono text-xs transition ${
+                      shipView === v.id
+                        ? 'border border-b-0 border-edge bg-panel text-amber'
+                        : 'text-muted hover:text-code'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+              <div className="min-h-0 flex-1">
+                {shipView === 'ship-overview' && <ShipCheckOverview report={shipReport} />}
+                {shipView !== 'ship-overview' && (
+                  <ShipCheckFindings
+                    report={shipReport}
+                    category={SHIP_VIEWS.find((v) => v.id === shipView)?.category}
+                    title={SHIP_VIEWS.find((v) => v.id === shipView)?.label ?? ''}
+                  />
+                )}
+              </div>
+            </div>
+          ) : mode === 'infrawise' && infraReport ? (
             <div className="flex h-full flex-col">
               <div className="flex items-center gap-1 border-b border-edge px-4 pt-2">
                 {INFRA_VIEWS.map((v) => (

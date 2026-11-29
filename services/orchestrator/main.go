@@ -26,6 +26,7 @@ func main() {
 		config.Get("GRAPH_URL", "http://graph:8084"),
 		config.Get("REPORT_URL", "http://report:8085"),
 		config.Get("INFRAWISE_URL", "http://infrawise:8087"),
+		config.Get("SHIPCHECK_URL", "http://shipcheck:8088"),
 		log,
 	)
 	app := &App{store: store, pipeline: pipeline, log: log}

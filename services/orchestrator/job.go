@@ -43,6 +43,7 @@ type JobResult struct {
 	ReportID string `json:"reportId,omitempty"`
 	SourceID string `json:"sourceId,omitempty"`
 	InfraReportID string `json:"infraReportId,omitempty"`
+	ShipCheckReportID string `json:"shipCheckReportId,omitempty"`
 }
 
 // Job is a persisted analysis job.

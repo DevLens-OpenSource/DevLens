@@ -108,6 +108,9 @@ type Dependency struct {
 	Kind         string     `json:"kind"` // import|package|module|service-call|http-client|container-ref|deploys-to|uses-db|publishes|subscribes|api-route
 	From         string     `json:"from"`
 	To           string     `json:"to"`
+	// Version holds the detected dependency version when known (additive for
+	// ShipCheck dependency intelligence; optional and empty otherwise).
+	Version      string     `json:"version,omitempty"`
 	Detail       map[string]string `json:"detail,omitempty"`
 	SourceEvidence []Evidence `json:"sourceEvidence,omitempty"`
 	Confidence   string     `json:"confidence"`

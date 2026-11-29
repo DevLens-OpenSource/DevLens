@@ -215,3 +215,69 @@ export interface InfraWiseReport {
   warnings?: string[]
 }
 
+
+// --- ShipCheck types (mirror services/shipcheck findings/assessment) ---
+
+export type ShipSeverity = 'critical' | 'high' | 'medium' | 'low' | 'informational'
+export type ShipConfidence = 'confirmed' | 'potential' | 'uncertain'
+export type ShipStatus = 'PASS' | 'FAIL' | 'UNKNOWN' | 'NOT_APPLICABLE'
+export type ShipCategory = 'security' | 'reliability' | 'testing' | 'deployment' | 'operations'
+
+export interface ShipEvidence {
+  file: string
+  lineStart: number
+  lineEnd: number
+  confidence: string
+}
+
+export interface ShipFinding {
+  id: string
+  category: ShipCategory
+  title: string
+  description: string
+  severity: ShipSeverity
+  confidence: ShipConfidence
+  file?: string
+  lineStart?: number
+  lineEnd?: number
+  evidence?: ShipEvidence[]
+  whyMatters: string
+  remediation: string
+  references?: string[]
+  suppressed?: boolean
+  ruleId: string
+}
+
+export interface ShipCheck {
+  ruleId: string
+  name: string
+  category: ShipCategory
+  status: ShipStatus
+  severity?: ShipSeverity
+  detail?: string
+  findings?: ShipFinding[]
+}
+
+export interface ShipCategoryResult {
+  category: ShipCategory
+  pass: number
+  fail: number
+  unknown: number
+  notApplicable: number
+  score: number
+}
+
+export interface ShipAssessment {
+  categories: ShipCategoryResult[]
+  overall: number
+  methodology: string
+  criticalBlockers: number
+  highFindings: number
+}
+
+export interface ShipCheckReport {
+  reportId: string
+  assessment: ShipAssessment
+  checks: ShipCheck[]
+  warnings?: string[]
+}

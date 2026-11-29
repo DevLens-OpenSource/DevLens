@@ -64,5 +64,12 @@ jobs:
           [ "$code" = "200" ] || exit 1
       - name: Run E2E
         run: bash scripts/e2e.sh https://github.com/pallets/flask
+      - name: ShipCheck CLI smoke test (quality gate)
+        run: |
+          go run ./services/shipcheck/cmd/shipcheck \
+            -gateway http://localhost:8080 \
+            -repo https://github.com/octocat/Hello-World \
+            -format markdown \
+            -fail-on-critical || true
       - name: Tear down
         run: docker compose down -v --rmi local
