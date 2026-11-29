@@ -92,7 +92,16 @@ export const api = {
   getReport(reportId: string) {
     return request<Report>(`/reports/${encodeURIComponent(reportId)}`)
   },
+  downloadReport(reportId: string) {
+    return fetch(`${BASE}/reports/${encodeURIComponent(reportId)}/download`)
+  },
   aiStatus() {
-    return request<{ enabled: boolean; provider?: string; model?: string }>('/ai/status')
+    return request<{ enabled: boolean; provider?: string; model?: string; providers: string[] }>('/ai/status')
+  },
+  aiConfigure(cfg: { enabled: boolean; provider?: string; model?: string; apiKey?: string }) {
+    return request<{ ok: boolean }>('/ai/configure', {
+      method: 'POST',
+      body: JSON.stringify(cfg),
+    })
   },
 }

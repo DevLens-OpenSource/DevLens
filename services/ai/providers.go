@@ -25,6 +25,11 @@ var providers = map[string]func(string) Provider{
 	"local":      func(k string) Provider { return &OpenAICompatible{apiKey: k, baseURL: "http://localhost:11434/v1"} },
 }
 
+// providersList returns provider names in a stable order.
+func providersList() []string {
+	return []string{"openai", "anthropic", "gemini", "local"}
+}
+
 // OpenAICompatible implements the OpenAI Chat Completions wire format.
 // It also serves "OpenAI-compatible" endpoints and local models (e.g. Ollama).
 type OpenAICompatible struct {

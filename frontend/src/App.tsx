@@ -2,17 +2,33 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import type { Job, Graph } from './api'
 import { GraphView } from './components/GraphView'
+import { RepoOverview } from './components/RepoOverview'
+import { NodeListView } from './components/NodeListView'
+import { AISettings } from './components/AISettings'
 
 const POLL_MS = 1500
+
+type View = 'overview' | 'graph' | 'components' | 'api' | 'data'
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'graph', label: 'Graph' },
+  { id: 'components', label: 'Components' },
+  { id: 'api', label: 'API' },
+  { id: 'data', label: 'Data' },
+]
 
 function App() {
   const [url, setUrl] = useState('')
   const [job, setJob] = useState<Job | null>(null)
   const [graph, setGraph] = useState<Graph | null>(null)
+  const [view, setView] = useState<View>('overview')
   const [startError, setStartError] = useState<string | null>(null)
   const [pollError, setPollError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [aiEnabled, setAiEnabled] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
 
   useEffect(() => {
     api.aiStatus().then((s) => setAiEnabled(s.enabled)).catch(() => {})
@@ -24,7 +40,6 @@ function App() {
       setStartError('Enter a GitHub repository URL to analyse.')
       return
     }
-    // Light validation for the common case.
     if (!/^https?:\/\//.test(clean)) {
       setStartError('Please use a full URL, for example https://github.com/owner/repo')
       return
@@ -33,6 +48,7 @@ function App() {
     setStartError(null)
     setGraph(null)
     setPollError(null)
+    setView('overview')
     try {
       const created = await api.createJob({ type: 'github', url: clean })
       setJob(created)
@@ -43,7 +59,6 @@ function App() {
     }
   }, [url])
 
-  // Poll while active.
   useEffect(() => {
     if (!job) return
     const isTerminal = job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled'
@@ -69,6 +84,29 @@ function App() {
     return () => window.clearInterval(timer)
   }, [job])
 
+  const downloadReport = useCallback(async () => {
+    if (!graph || !job?.result?.reportId || downloading) return
+    setDownloading(true)
+    try {
+      const res = await api.downloadReport(job.result.reportId)
+      if (!res.ok) throw new Error('download failed')
+      const blob = await res.blob()
+      const a = document.createElement('a')
+      const objectUrl = URL.createObjectURL(blob)
+      a.href = objectUrl
+      const isMarkdown = (res.headers.get('content-type') ?? '').includes('markdown')
+      a.download = `devlens-report.${isMarkdown ? 'md' : 'json'}`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(objectUrl)
+    } catch (e) {
+      setPollError(e instanceof ApiError ? e.message : 'Failed to download report.')
+    } finally {
+      setDownloading(false)
+    }
+  }, [graph, job, downloading])
+
   const terminal = job?.status === 'completed' || job?.status === 'failed' || job?.status === 'cancelled'
 
   return (
@@ -79,9 +117,13 @@ function App() {
           <span className="font-mono text-xs text-muted">RepoMap / 1.0</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs text-muted">
+          <button
+            onClick={() => setAiSettingsOpen(true)}
+            className="font-mono text-xs text-muted transition hover:text-teal"
+            title="AI settings"
+          >
             AI {aiEnabled ? 'enabled' : 'disabled'}
-          </span>
+          </button>
           <span className="h-2 w-2 rounded-full bg-teal" title="gateway connected" />
         </div>
       </header>
@@ -153,14 +195,54 @@ function App() {
           )}
         </aside>
 
-        <main className="grid-backdrop min-w-0 flex-1">
-          {graph ? (
-            <GraphView graph={graph} job={job} />
+        <main className="min-w-0 flex-1">
+          {graph && job ? (
+            <div className="flex h-full flex-col">
+              <div className="flex items-center gap-1 border-b border-edge px-4 pt-2">
+                {VIEWS.map((v) => (
+                  <button
+                    key={v.id}
+                    onClick={() => setView(v.id)}
+                    className={`rounded-t-md px-4 py-2 font-mono text-xs transition ${
+                      view === v.id
+                        ? 'border border-b-0 border-edge bg-panel text-teal'
+                        : 'text-muted hover:text-code'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+                <div className="ml-auto pb-2">
+                  <button
+                    onClick={downloadReport}
+                    disabled={downloading}
+                    className="rounded-md border border-edge bg-ink-2 px-3 py-1.5 font-mono text-xs text-code transition hover:border-teal hover:text-teal disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {downloading ? 'downloading…' : 'download report ↓'}
+                  </button>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1">
+                {view === 'overview' && <RepoOverview graph={graph} job={job} />}
+                {view === 'graph' && <GraphView graph={graph} job={job} onDownloadReport={downloadReport} />}
+                {view === 'components' && <NodeListView graph={graph} kind="component" />}
+                {view === 'api' && <NodeListView graph={graph} kind="api" />}
+                {view === 'data' && <NodeListView graph={graph} kind="data" />}
+              </div>
+            </div>
           ) : (
-            <EmptyState analyzing={!terminal && !!job && job.status !== 'pending'} />
+            <div className="grid-backdrop h-full">
+              <EmptyState analyzing={!terminal && !!job && job.status !== 'pending'} />
+            </div>
           )}
         </main>
       </div>
+
+      <AISettings
+        open={aiSettingsOpen}
+        onClose={() => setAiSettingsOpen(false)}
+        onSaved={(enabled) => setAiEnabled(enabled)}
+      />
     </div>
   )
 }

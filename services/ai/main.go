@@ -31,6 +31,7 @@ func main() {
 	mux.Handle("GET /readyz", httpx.ReadinessCheck(func() error { return nil }))
 	mux.HandleFunc("GET /api/v1/ai/status", svc.handleStatus)
 	mux.HandleFunc("POST /api/v1/ai/describe", svc.handleDescribe)
+	mux.HandleFunc("POST /api/v1/ai/configure", svc.handleConfigure)
 
 	port := ":" + config.Get("PORT", "8086")
 	log.Info("ai service listening", "port", port)

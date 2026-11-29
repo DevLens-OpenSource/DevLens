@@ -14,28 +14,37 @@ import (
 
 // Service is the AI HTTP service.
 type Service struct {
-	cfg Config
-	log *logging.Logger
+	settings SettingsStore
+	log      *logging.Logger
 }
 
 func NewService(cfg Config, log *logging.Logger) *Service {
-	return &Service{cfg: cfg, log: log}
+	return &Service{settings: NewMemorySettingsStore(cfg), log: log}
+}
+
+func (s *Service) cfg() Settings {
+	return s.settings.Load()
 }
 
 // statusResponse tells the client what AI capabilities are available.
 // It never includes the API key.
 type statusResponse struct {
-	Enabled  bool   `json:"enabled"`
-	Provider string `json:"provider,omitempty"`
-	Model    string `json:"model,omitempty"`
+	Enabled   bool     `json:"enabled"`
+	Provider  string   `json:"provider,omitempty"`
+	Model     string   `json:"model,omitempty"`
+	Providers []string `json:"providers"`
 }
 
 func (s *Service) handleStatus(w http.ResponseWriter, r *http.Request) {
-	resp := statusResponse{Enabled: s.cfg.Enabled}
-	if s.cfg.Enabled {
-		resp.Provider = s.cfg.Provider
-		resp.Model = s.cfg.Model
+	cfg := s.cfg()
+	resp := statusResponse{Enabled: cfg.Enabled}
+	if cfg.Enabled {
+		resp.Provider = cfg.Provider
+		resp.Model = cfg.Model
 	}
+	// The provider list is always advertised so the UI can offer choices
+	// even before AI is enabled.
+	resp.Providers = providersList()
 	httpx.WriteJSON(w, http.StatusOK, resp, nil)
 }
 
@@ -44,12 +53,54 @@ type describeRequest struct {
 	IR ir.Envelope `json:"ir"`
 }
 
+// configureRequest sets runtime AI provider settings.
+type configureRequest struct {
+	Enabled  bool   `json:"enabled"`
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
+	APIKey   string `json:"apiKey"`
+}
+
+// handleConfigure validates and persists runtime AI settings.
+// The API key is stored in memory only and never returned in responses.
+func (s *Service) handleConfigure(w http.ResponseWriter, r *http.Request) {
+	var req configureRequest
+	if err := httpx.DecodeJSON(w, r, &req, 64<<10); err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+
+	if req.Enabled {
+		if req.Provider == "" {
+			httpx.WriteError(w, serr.New(serr.CodeBadRequest, "provider is required when AI is enabled"))
+			return
+		}
+		if req.APIKey == "" {
+			httpx.WriteError(w, serr.New(serr.CodeBadRequest, "apiKey is required when AI is enabled"))
+			return
+		}
+		if _, ok := providers[req.Provider]; !ok {
+			httpx.WriteError(w, serr.New(serr.CodeBadRequest, "unknown provider: "+req.Provider))
+			return
+		}
+	}
+
+	s.settings.Save(Settings{
+		Enabled:  req.Enabled,
+		Provider: req.Provider,
+		Model:    req.Model,
+		APIKey:   req.APIKey,
+	})
+	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true}, nil)
+}
+
 func (s *Service) handleDescribe(w http.ResponseWriter, r *http.Request) {
-	if !s.cfg.Enabled {
+	cfg := s.cfg()
+	if !cfg.Enabled {
 		httpx.WriteError(w, serr.New(serr.CodeAIDisabled, "AI integration is disabled"))
 		return
 	}
-	if err := s.cfg.Validate(); err != nil {
+	if err := cfg.Validate(); err != nil {
 		httpx.WriteError(w, serr.New(serr.CodeAIDisabled, err.Error()))
 		return
 	}
@@ -65,12 +116,12 @@ func (s *Service) handleDescribe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	prompt := buildDescriptionPrompt(&req.IR)
-	provider := providers[s.cfg.Provider](s.cfg.APIKey)
+	provider := providers[cfg.Provider](cfg.APIKey)
 
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
 
-	text, err := provider.Complete(ctx, s.cfg.Model, prompt)
+	text, err := provider.Complete(ctx, cfg.Model, prompt)
 	if err != nil {
 		s.log.Error("ai completion failed", "err", err.Error())
 		httpx.WriteError(w, serr.New(serr.CodeInternal, "AI provider request failed"))

@@ -37,5 +37,10 @@ data/
 /repository
 
 # Stray Go binaries emitted by ad-hoc builds
-services/*/*
-services/*/app
+/ai
+/repository
+/gateway
+/orchestrator
+/codeanalysis
+/graph
+/report

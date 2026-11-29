@@ -49,7 +49,7 @@ function GraphNodeCard({ data }: NodeProps<CustomGraphNode>) {
 
 const nodeTypes = { graphNode: GraphNodeCard }
 
-export function GraphView({ graph, job }: { graph: Graph; job: Job | null }) {
+export function GraphView({ graph, job, onDownloadReport }: { graph: Graph; job: Job | null; onDownloadReport: () => void }) {
   const [query, setQuery] = useState('')
   const [filterType, setFilterType] = useState('')
   const [selected, setSelected] = useState<GraphNode | null>(null)
@@ -124,7 +124,14 @@ export function GraphView({ graph, job }: { graph: Graph; job: Job | null }) {
               </option>
             ))}
           </select>
-          <span className="ml-auto font-mono text-xs text-muted">
+          <button
+            onClick={onDownloadReport}
+            title="Download the architecture report"
+            className="ml-auto rounded-md border border-edge bg-ink-2 px-3 py-1.5 font-mono text-xs text-code transition hover:border-teal hover:text-teal"
+          >
+            report ↓
+          </button>
+          <span className="font-mono text-xs text-muted">
             {filtered.length} / {graph.nodes.length} nodes
           </span>
         </div>
