@@ -18,8 +18,8 @@ type Service struct {
 	log      *logging.Logger
 }
 
-func NewService(cfg Config, log *logging.Logger) *Service {
-	return &Service{settings: NewMemorySettingsStore(cfg), log: log}
+func NewService(settings SettingsStore, log *logging.Logger) *Service {
+	return &Service{settings: settings, log: log}
 }
 
 func (s *Service) cfg() Settings {
@@ -85,12 +85,15 @@ func (s *Service) handleConfigure(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	s.settings.Save(Settings{
+	if err := s.settings.Save(Settings{
 		Enabled:  req.Enabled,
 		Provider: req.Provider,
 		Model:    req.Model,
 		APIKey:   req.APIKey,
-	})
+	}); err != nil {
+		httpx.WriteError(w, serr.New(serr.CodeInternal, "failed to save AI settings"))
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true}, nil)
 }
 

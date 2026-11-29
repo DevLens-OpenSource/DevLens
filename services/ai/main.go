@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/devlens/shared/config"
+	"github.com/devlens/shared/db"
 	"github.com/devlens/shared/httpx"
 	"github.com/devlens/shared/logging"
 )
@@ -24,7 +25,12 @@ func main() {
 		log.Info("AI integration disabled")
 	}
 
-	svc := NewService(cfg, log)
+	settings, err := NewPGSettingsStore(db.FromEnv())
+	if err != nil {
+		log.Error("failed to connect to postgres", "err", err.Error())
+		os.Exit(1)
+	}
+	svc := NewService(settings, log)
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", httpx.HealthCheck())

@@ -17,7 +17,7 @@ type Settings struct {
 // SettingsStore keeps the runtime AI configuration.
 type SettingsStore interface {
 	Load() Settings
-	Save(Settings)
+	Save(Settings) error
 }
 
 // MemorySettingsStore is an in-memory store initialized from environment
@@ -59,8 +59,9 @@ func (s *MemorySettingsStore) Load() Settings {
 	return s.cfg
 }
 
-func (s *MemorySettingsStore) Save(cfg Settings) {
+func (s *MemorySettingsStore) Save(cfg Settings) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.cfg = cfg
+	return nil
 }

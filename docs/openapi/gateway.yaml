@@ -1,0 +1,319 @@
+openapi: 3.0.3
+info:
+  title: DevLens Gateway API
+  version: 1.0.0
+  description: Public API for DevLens RepoMap — submit repositories, track analysis jobs, and retrieve architecture graphs and reports.
+servers:
+  - url: http://localhost:8080/api/v1
+paths:
+  /jobs:
+    post:
+      summary: Submit a repository analysis job
+      operationId: createJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJobRequest'
+      responses:
+        '202':
+          description: Job accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  jobId: job-abc123
+                  status: pending
+                  progress: 0
+        '400':
+          description: Bad request (missing/invalid source url)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    get:
+      summary: List jobs
+      operationId: listJobs
+      responses:
+        '200':
+          description: Job list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+  /jobs/{jobId}:
+    get:
+      summary: Get job status and result
+      operationId: getJob
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /graphs/{graphId}:
+    get:
+      summary: Get an architecture graph
+      operationId: getGraph
+      parameters:
+        - name: graphId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Graph
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          description: Graph not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /graphs/{graphId}/nodes/{nodeId}:
+    get:
+      summary: Get component detail with incoming/outgoing edges
+      operationId: getNode
+      parameters:
+        - name: graphId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Node detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          description: Node not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /reports/{reportId}:
+    get:
+      summary: Get report metadata
+      operationId: getReport
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /reports/{reportId}/download:
+    get:
+      summary: Download report content (Content-Disposition attachment)
+      operationId: downloadReport
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report file
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+        '404':
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /ai/status:
+    get:
+      summary: AI service status (never returns API key)
+      operationId: aiStatus
+      responses:
+        '200':
+          description: AI status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+  /ai/configure:
+    post:
+      summary: Configure AI provider, model, and API key
+      operationId: aiConfigure
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigureAIRequest'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          description: Invalid provider / missing key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+components:
+  schemas:
+    Envelope:
+      type: object
+      required: [data]
+      properties:
+        data: {}
+        meta:
+          type: object
+          properties:
+            correlationId:
+              type: string
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+    CreateJobRequest:
+      type: object
+      required: [source]
+      properties:
+        source:
+          type: object
+          required: [type, url]
+          properties:
+            type:
+              type: string
+              enum: [github, local, git]
+            url:
+              type: string
+              format: uri
+            localPath:
+              type: string
+    Job:
+      type: object
+      required: [jobId, status, progress, source]
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+          enum: [pending, acquiring, analysing, assembling, completed, failed, cancelled]
+        progress:
+          type: number
+          format: double
+        source:
+          type: object
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              status:
+                type: string
+              detail:
+                type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+        result:
+          type: object
+          properties:
+            graphId:
+              type: string
+            reportId:
+              type: string
+            sourceId:
+              type: string
+    ConfigureAIRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        provider:
+          type: string
+        model:
+          type: string
+        apiKey:
+          type: string
