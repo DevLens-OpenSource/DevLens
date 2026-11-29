@@ -1,0 +1,76 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"net/http"
+	"time"
+
+	serr "github.com/devlens/shared/errors"
+	"github.com/devlens/shared/httpx"
+	"github.com/devlens/shared/logging"
+)
+
+// App wires the orchestrator's dependencies.
+type App struct {
+	store    JobStore
+	pipeline *Pipeline
+	log      *logging.Logger
+}
+
+type createJobRequest struct {
+	Source SourceRef `json:"source"`
+}
+
+func newJobID() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "job-unknown"
+	}
+	return "job-" + hex.EncodeToString(b)
+}
+
+func (a *App) handleCreateJob(w http.ResponseWriter, r *http.Request) {
+	var req createJobRequest
+	if err := httpx.DecodeJSON(w, r, &req, 1<<20); err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	if req.Source.URL == "" {
+		httpx.WriteError(w, serr.New(serr.CodeBadRequest, "source.url is required"))
+		return
+	}
+
+	job := NewJob(newJobID(), req.Source)
+	if err := a.store.Create(job); err != nil {
+		httpx.WriteError(w, serr.New(serr.CodeInternal, "failed to create job"))
+		return
+	}
+
+	// Kick off the pipeline asynchronously with a detached context.
+	// The request context is cancelled when the handler returns, so use a
+	// fresh context with its own timeout for the background work.
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+		defer cancel()
+		a.pipeline.run(ctx, job)
+		_ = a.store.Update(job)
+	}()
+
+	httpx.WriteJSON(w, http.StatusAccepted, job, nil)
+}
+
+func (a *App) handleGetJob(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	job, ok := a.store.Get(id)
+	if !ok {
+		httpx.WriteError(w, serr.New(serr.CodeNotFound, "job not found"))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, job, nil)
+}
+
+func (a *App) handleListJobs(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteJSON(w, http.StatusOK, a.store.List(), nil)
+}

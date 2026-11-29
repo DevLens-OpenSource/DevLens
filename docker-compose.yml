@@ -1,0 +1,157 @@
+name: devlens
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: devlens-postgres
+    environment:
+      POSTGRES_USER: devlens
+      POSTGRES_PASSWORD: devlens_local_dev
+      POSTGRES_DB: devlens
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devlens -d devlens"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - devlens
+
+  repository:
+    build:
+      context: .
+      dockerfile: docker/dev/Dockerfile
+    container_name: devlens-repository
+    command: ["/bin/sh", "-c", "go run ./services/repository"]
+    environment:
+      PORT: "8081"
+      REPOSITORY_ROOT: /data/repos
+      LOG_LEVEL: info
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - repodata:/data/repos
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - devlens
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: orchestrator
+    container_name: devlens-orchestrator
+    environment:
+      PORT: "8082"
+      REPOSITORY_URL: http://repository:8081
+      CODE_ANALYSIS_URL: http://codeanalysis:8083
+      GRAPH_URL: http://graph:8084
+      REPORT_URL: http://report:8085
+      LOG_LEVEL: info
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      repository:
+        condition: service_started
+    networks:
+      - devlens
+
+  codeanalysis:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: codeanalysis
+    container_name: devlens-codeanalysis
+    environment:
+      PORT: "8083"
+      LOG_LEVEL: info
+    ports:
+      - "8083:8083"
+    networks:
+      - devlens
+
+  graph:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: graph
+    container_name: devlens-graph
+    environment:
+      PORT: "8084"
+      LOG_LEVEL: info
+    ports:
+      - "8084:8084"
+    networks:
+      - devlens
+
+  report:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: report
+    container_name: devlens-report
+    environment:
+      PORT: "8085"
+      LOG_LEVEL: info
+    ports:
+      - "8085:8085"
+    networks:
+      - devlens
+
+  ai:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: ai
+    container_name: devlens-ai
+    environment:
+      PORT: "8086"
+      LOG_LEVEL: info
+    ports:
+      - "8086:8086"
+    networks:
+      - devlens
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/build/service.Dockerfile
+      args:
+        SERVICE: gateway
+    container_name: devlens-gateway
+    environment:
+      PORT: "8080"
+      ORCHESTRATOR_URL: http://orchestrator:8082
+      REPOSITORY_URL: http://repository:8081
+      GRAPH_URL: http://graph:8084
+      REPORT_URL: http://report:8085
+      AI_URL: http://ai:8086
+      LOG_LEVEL: info
+    ports:
+      - "8080:8080"
+    depends_on:
+      - orchestrator
+    networks:
+      - devlens
+
+volumes:
+  pgdata:
+  repodata:
+
+networks:
+  devlens:
+    driver: bridge

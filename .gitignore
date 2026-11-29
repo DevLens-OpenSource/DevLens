@@ -1,0 +1,41 @@
+# Go
+*.exe
+*.test
+*.out
+/services/*/bin/
+/services/*/dist/
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+frontend/.vite/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Docker
+docker/volumes/
+
+# Logs
+*.log
+
+# Local data
+data/
+
+# Stray Go binaries emitted into root by ad-hoc builds
+/repository
+
+# Stray Go binaries emitted by ad-hoc builds
+services/*/*
+services/*/app

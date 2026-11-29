@@ -1,0 +1,42 @@
+package main
+
+import (
+	"net/http"
+	"os"
+
+	"github.com/devlens/shared/config"
+	"github.com/devlens/shared/httpx"
+	"github.com/devlens/shared/logging"
+)
+
+func main() {
+	level := logging.ParseLevel(config.Get("LOG_LEVEL", "info"))
+	log := logging.New(level)
+
+	cfg := LoadConfig()
+	if cfg.Enabled {
+		if err := cfg.Validate(); err != nil {
+			log.Error("invalid AI configuration", "err", err.Error())
+			os.Exit(1)
+		}
+		log.Info("AI integration enabled", "provider", cfg.Provider, "model", cfg.Model)
+	} else {
+		log.Info("AI integration disabled")
+	}
+
+	svc := NewService(cfg, log)
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /healthz", httpx.HealthCheck())
+	mux.Handle("GET /readyz", httpx.ReadinessCheck(func() error { return nil }))
+	mux.HandleFunc("GET /api/v1/ai/status", svc.handleStatus)
+	mux.HandleFunc("POST /api/v1/ai/describe", svc.handleDescribe)
+
+	port := ":" + config.Get("PORT", "8086")
+	log.Info("ai service listening", "port", port)
+	stack := httpx.WithRecovery(log)(httpx.WithAccessLog(log)(httpx.WithCorrelationID(mux)))
+	if err := http.ListenAndServe(port, stack); err != nil {
+		log.Error("server error", "err", err)
+		os.Exit(1)
+	}
+}

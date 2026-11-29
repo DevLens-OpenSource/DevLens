@@ -1,0 +1,12 @@
+go 1.23
+
+use (
+	./services/shared
+	./services/gateway
+	./services/repository
+	./services/orchestrator
+	./services/codeanalysis
+	./services/graph
+	./services/report
+	./services/ai
+)
