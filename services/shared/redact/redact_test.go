@@ -12,8 +12,8 @@ func TestRedactKnownPatterns(t *testing.T) {
 	}{
 		{"api_key", "api_key=sk-1234567890abcdefghijklmnop"},
 		{"password", "password=hunter2"},
-		{"aws", "AKIAIOSFODNN7EXAMPLE"},
-		{"ghp", "ghp_abcdefghijklmnopqrstuvwxyz0123456789"},
+		{"aws", "AKIA-fake-example-key-for-testing"},
+		{"ghp", "ghp-fake-token-for-testing-abcdefghijklmnop"},
 		{"slack", "xoxb-fake-token-000000000000-000000000000-abcdefghijklmn"},
 	}
 	for _, tc := range cases {

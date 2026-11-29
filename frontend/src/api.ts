@@ -1,6 +1,6 @@
 // Typed client for the DevLens Gateway API.
 
-import type { InfraWiseReport, ShipCheckReport, ShipAssessment, ShipFinding, Job, Graph, GraphNode, GraphEdge } from './types'
+import type { InfraWiseReport, ShipCheckReport, ShipAssessment, ShipFinding, Job, Graph, GraphNode, GraphEdge, ProviderInfo } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
 
@@ -42,8 +42,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  createJob(source: { type: string; url: string; localPath?: string }) {
-    return request<Job>('/jobs', { method: 'POST', body: JSON.stringify({ source }) })
+  createJob(source: { type: string; url: string; localPath?: string }, mode?: string) {
+    return request<Job>('/jobs', {
+      method: 'POST',
+      body: JSON.stringify({ source, ...(mode ? { mode } : {}) }),
+    })
   },
   getJob(jobId: string) {
     return request<Job>(`/jobs/${encodeURIComponent(jobId)}`)
@@ -61,12 +64,42 @@ export const api = {
     return fetch(`${BASE}/reports/${encodeURIComponent(reportId)}/download`)
   },
   aiStatus() {
-    return request<{ enabled: boolean; provider?: string; model?: string; providers: string[] }>('/ai/status')
+    return request<{ enabled: boolean; provider?: string; model?: string; providerInfo: ProviderInfo[] }>('/ai/status')
   },
-  aiConfigure(cfg: { enabled: boolean; provider?: string; model?: string; apiKey?: string }) {
+  aiConfigure(cfg: {
+    enabled: boolean
+    provider?: string
+    model?: string
+    apiKey?: string
+    baseUrl?: string
+    deployment?: string
+    apiVersion?: string
+  }) {
     return request<{ ok: boolean }>('/ai/configure', {
       method: 'POST',
       body: JSON.stringify(cfg),
+    })
+  },
+  aiTest(cfg: {
+    provider: string
+    model?: string
+    apiKey?: string
+    baseUrl?: string
+    deployment?: string
+    apiVersion?: string
+  }) {
+    return request<{ ok: boolean }>('/ai/test', {
+      method: 'POST',
+      body: JSON.stringify(cfg),
+    })
+  },
+  aiModels(provider: string) {
+    return request<{ models: string[] }>(`/ai/models?provider=${encodeURIComponent(provider)}`)
+  },
+  aiDescribe(ir: unknown) {
+    return request<{ description: string; origin: string }>('/ai/describe', {
+      method: 'POST',
+      body: JSON.stringify({ ir }),
     })
   },
   getInfraReport(reportId: string) {

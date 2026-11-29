@@ -86,7 +86,11 @@ To configure AI, click the **AI disabled/enabled** indicator in the header (Sett
 
 ### Credential security
 
-- API keys are encrypted at rest with **AES-256-GCM** under a `DEVLENS_SECRET_KEY` you supply.
+- API keys are encrypted at rest with **AES-256-GCM** under a `DEVLENS_SECRET_KEY`.
+- **Zero configuration by default**: if you do not set `DEVLENS_SECRET_KEY`, DevLens generates a
+  random 32-byte key on first boot and persists it in PostgreSQL (`ai_secrets`), so a fresh
+  `docker compose up` works with no setup. Operators may opt in to a pinned key via `.env.ai`
+  (copy `.env.example`).
 - Keys are never logged, never returned by any API, never embedded in frontend source, and never sent to any provider other than the one you selected.
 - In the UI, an existing key is masked and only shown as “configured”; you can rotate it by typing a new one.
 - **Data sent**: when you explicitly request an AI summary, DevLens sends repository metadata (component names, dependency graph, resource inventory) to your configured provider. Source code is not sent. This is clearly disclosed in the UI before use.
@@ -105,7 +109,10 @@ To configure AI, click the **AI disabled/enabled** indicator in the header (Sett
 | `DEVLENS_AI_API_VERSION` | Azure API version |
 | `DEVLENS_SECRET_KEY` | 32-byte hex AES master key for encrypting stored keys |
 
-> **Encryption key setup**: set `DEVLENS_SECRET_KEY` to a 32-byte hex value (e.g. `openssl rand -hex 32`). Back it up. If it is lost, stored AI keys cannot be recovered (they can be re-entered). Rotate by re-entering keys after changing the value. There is no default shared secret.
+> **Encryption key setup**: by default a random key is auto-generated and persisted on first boot.
+> To pin your own key, copy `.env.example` to `.env.ai` and set `DEVLENS_SECRET_KEY` to a
+> 32-byte hex value (e.g. `openssl rand -hex 32`). Back it up; if lost, stored AI keys cannot
+> be recovered (re-enter them). Rotate by re-entering keys after changing the value.
 
 ## Development
 

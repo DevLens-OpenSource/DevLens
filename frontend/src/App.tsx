@@ -10,16 +10,17 @@ import { InfraOverview } from './components/infrawise/InfraOverview'
 import { CostExplorer } from './components/infrawise/CostExplorer'
 import { Recommendations } from './components/infrawise/Recommendations'
 import { OptimizationCenter } from './components/infrawise/OptimizationCenter'
-import type { InfraWiseReport, ShipCheckReport, ShipFinding } from './types'
+import type { InfraWiseReport, ShipCheckReport, ShipFinding, AnalyzeMode } from './types'
 import { ShipCheckOverview } from './components/shipcheck/ShipCheckOverview'
 import { ShipCheckFindings } from './components/shipcheck/ShipCheckFindings'
+import { UnifiedReport } from './components/UnifiedReport'
 
 const POLL_MS = 1500
 
 type View = 'overview' | 'graph' | 'components' | 'api' | 'data'
 type InfraView = 'infra-overview' | 'infra-recommendations' | 'infra-cost' | 'infra-optimizations'
 type ShipView = 'ship-overview' | 'ship-security' | 'ship-reliability' | 'ship-testing' | 'ship-deployment' | 'ship-operations'
-type Mode = 'repomap' | 'infrawise' | 'shipcheck'
+type Mode = 'repomap' | 'infrawise' | 'shipcheck' | 'unified'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -63,6 +64,9 @@ function App() {
   const [aiEnabled, setAiEnabled] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
+  const [analyzeMode, setAnalyzeMode] = useState<AnalyzeMode>('full')
+  const [aiDescription, setAiDescription] = useState<string | null>(null)
+  const [aiLoading, setAiLoading] = useState(false)
 
   useEffect(() => {
     api.aiStatus().then((s) => setAiEnabled(s.enabled)).catch(() => {})
@@ -92,6 +96,7 @@ function App() {
     setInfraReport(null)
     setShipReport(null)
     setPollError(null)
+    setAiDescription(null)
     setView('overview')
     setInfraView('infra-overview')
     setShipView('ship-overview')
@@ -99,8 +104,8 @@ function App() {
     try {
       const created =
         inputMode === 'url'
-          ? await api.createJob({ type: 'github', url: clean })
-          : await api.createJob({ type: 'local', url: '', localPath: localPath.trim() })
+          ? await api.createJob({ type: 'github', url: clean }, analyzeMode)
+          : await api.createJob({ type: 'local', url: '', localPath: localPath.trim() }, analyzeMode)
       setJob(created)
       localStorage.setItem('devlens.activeJob', JSON.stringify(created))
     } catch (e) {
@@ -108,7 +113,7 @@ function App() {
     } finally {
       setSubmitting(false)
     }
-  }, [url, localPath, inputMode])
+  }, [url, localPath, inputMode, analyzeMode])
 
   useEffect(() => {
     if (!job) return
@@ -167,6 +172,39 @@ function App() {
       setDownloading(false)
     }
   }, [graph, job, downloading])
+
+  const requestAI = useCallback(async () => {
+    if (!graph || aiLoading) return
+    setAiLoading(true)
+    // Build a minimal IR from the graph for the AI describe endpoint.
+    const ir = {
+      schemaVersion: '1.1.0',
+      irId: job?.result?.sourceId ?? 'ir-view',
+      source: { type: job?.source.type ?? 'github', location: job?.source.url ?? '' },
+      repository: {
+        name: graph.nodes.find((n) => n.type === 'repository')?.label ?? 'Repository',
+        url: job?.source.url ?? '',
+      },
+      components: graph.nodes
+        .filter((n) => n.type !== 'repository')
+        .map((n) => ({ id: n.id, name: n.label, type: n.type, confidence: 'high' })),
+      dependencies: graph.edges.map((e) => ({
+        id: e.id,
+        kind: e.kind,
+        from: e.source,
+        to: e.target,
+        confidence: 'high',
+      })),
+    }
+    try {
+      const res = await api.aiDescribe(ir)
+      setAiDescription(res.description)
+    } catch (e) {
+      setPollError(e instanceof ApiError ? e.message : 'AI summary failed.')
+    } finally {
+      setAiLoading(false)
+    }
+  }, [graph, job, aiLoading])
 
   const loadJob = useCallback(async (target: Job) => {
     setJob(target)
@@ -252,6 +290,16 @@ function App() {
             >
               ShipCheck
             </button>
+            <button
+              onClick={() => setMode('unified')}
+              disabled={!graph && !infraReport && !shipReport}
+              className={`rounded px-3 py-0.5 font-mono text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                mode === 'unified' ? 'bg-teal text-ink' : 'text-muted hover:text-code'
+              }`}
+              title="Open the unified engineering report"
+            >
+              Unified
+            </button>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -333,6 +381,39 @@ function App() {
               </>
             )}
             {startError && <p className="text-xs text-red-400">{startError}</p>}
+            <div>
+              <span className="block text-xs text-muted">Analyze</span>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {([
+                  ['full', 'Full'],
+                  ['repomap', 'RepoMap'],
+                  ['infrawise', 'InfraWise'],
+                  ['shipcheck', 'ShipCheck'],
+                ] as [AnalyzeMode, string][]).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setAnalyzeMode(id)}
+                    className={`rounded px-2 py-0.5 font-mono text-[10px] transition ${
+                      analyzeMode === id
+                        ? 'bg-teal text-ink'
+                        : 'text-muted hover:text-code border border-edge'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-[10px] text-muted">
+                {analyzeMode === 'full'
+                  ? 'RepoMap + InfraWise + ShipCheck'
+                  : analyzeMode === 'repomap'
+                    ? 'Architecture mapping only'
+                    : analyzeMode === 'infrawise'
+                      ? 'Infrastructure + cost analysis only'
+                      : 'Production-readiness checks only'}
+              </p>
+            </div>
             <button
               type="submit"
               disabled={
@@ -348,6 +429,26 @@ function App() {
           {job && (
             <div className="mt-6">
               <h3 className="text-xs font-medium text-muted">Job status</h3>
+              {job.modules && job.modules.length > 0 && (
+                <div className="mt-2 grid grid-cols-3 gap-1">
+                  {job.modules.map((mod) => (
+                    <div
+                      key={mod.module}
+                      className={`rounded border px-1.5 py-1 text-center font-mono text-[10px] ${
+                        mod.status === 'completed'
+                          ? 'border-teal/40 text-teal'
+                          : mod.status === 'failed'
+                            ? 'border-red-400/40 text-red-400'
+                            : 'border-edge text-muted'
+                      }`}
+                      title={mod.error ?? ''}
+                    >
+                      {mod.module}
+                      <span className="block opacity-70">{mod.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="mt-3 space-y-2">
                 {job.steps?.map((step) => (
                   <div key={step.name} className="flex items-center gap-2 text-xs">
@@ -387,7 +488,18 @@ function App() {
         </aside>
 
         <main className="min-w-0 flex-1">
-          {mode === 'shipcheck' && shipReport ? (
+          {mode === 'unified' ? (
+            <UnifiedReport
+              graph={graph}
+              job={job}
+              infraReport={infraReport}
+              shipReport={shipReport}
+              aiEnabled={aiEnabled}
+              aiDescription={aiDescription}
+              aiLoading={aiLoading}
+              onRequestAI={requestAI}
+            />
+          ) : mode === 'shipcheck' && shipReport ? (
             <div className="flex h-full flex-col">
               <div className="flex items-center gap-1 border-b border-edge px-4 pt-2">
                 {SHIP_VIEWS.map((v) => (

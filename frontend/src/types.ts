@@ -32,16 +32,31 @@ export interface JobResult {
   shipCheckReportId?: string
 }
 
+export type AnalyzeMode = 'full' | 'repomap' | 'infrawise' | 'shipcheck'
+
+export type ModuleStatus = 'completed' | 'failed' | 'skipped'
+
+export interface ModuleResult {
+  module: 'repomap' | 'infrawise' | 'shipcheck'
+  status: ModuleStatus
+  artifactId?: string
+  error?: string
+  startedAt?: string
+  finishedAt?: string
+}
+
 export interface Job {
   jobId: string
   status: JobStatus
   progress: number
+  mode?: AnalyzeMode
   source: SourceRef
   createdAt: string
   updatedAt: string
   steps: JobStep[]
   errors?: JobError[]
   result?: JobResult
+  modules?: ModuleResult[]
 }
 
 export interface GraphNode {
@@ -64,6 +79,16 @@ export interface Graph {
   graphId: string
   nodes: GraphNode[]
   edges: GraphEdge[]
+}
+
+export interface ProviderInfo {
+  name: string
+  label: string
+  requiresKey: boolean
+  supportsDiscovery: boolean
+  defaultBaseUrl?: string
+  requiresBaseUrl: boolean
+  modelPlaceholder?: string
 }
 
 export interface ApiEnvelope<T> {

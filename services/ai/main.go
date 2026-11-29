@@ -27,7 +27,7 @@ func main() {
 
 	secretKey := os.Getenv("DEVLENS_SECRET_KEY")
 	if secretKey == "" {
-		log.Warn("DEVLENS_SECRET_KEY not set; AI keys will be stored insecurely")
+		log.Info("DEVLENS_SECRET_KEY not set; an automatic encryption key will be generated and persisted")
 	}
 	settings, err := NewPGSettingsStore(db.FromEnv(), secretKey)
 	if err != nil {
@@ -42,6 +42,8 @@ func main() {
 	mux.HandleFunc("GET /api/v1/ai/status", svc.handleStatus)
 	mux.HandleFunc("POST /api/v1/ai/describe", svc.handleDescribe)
 	mux.HandleFunc("POST /api/v1/ai/configure", svc.handleConfigure)
+	mux.HandleFunc("POST /api/v1/ai/test", svc.handleTestConnection)
+	mux.HandleFunc("GET /api/v1/ai/models", svc.handleListModels)
 
 	port := ":" + config.Get("PORT", "8086")
 	log.Info("ai service listening", "port", port)

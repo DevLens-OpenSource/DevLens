@@ -228,6 +228,14 @@ func (p *Pipeline) analyzeShipCheck(ctx context.Context, irEnv *ir.Envelope, job
 
 // run executes the pipeline steps for a job.
 func (p *Pipeline) run(ctx context.Context, job *Job) {
+	mode := job.Mode
+	if mode == "" {
+		mode = ModeFull
+	}
+
+	// RepoMap stages (acquire, discover, graph, report) are always needed
+	// for the full pipeline. For standalone modules, we still need the repo
+	// and the IR (InfraWise and ShipCheck both consume IR).
 	job.SetStatus(StatusAcquiring)
 	job.SetProgress(0.05)
 	job.AddStep(JobStep{Name: "acquire", Status: "running"})
@@ -253,48 +261,98 @@ func (p *Pipeline) run(ctx context.Context, job *Job) {
 		return
 	}
 	job.SetStep("analyse", "done", "discovery complete")
+	job.SetModule(ModuleResult{Module: "repomap", Status: ModuleCompleted, ArtifactID: irEnv.IRID})
 
-	job.SetProgress(0.7)
-	job.SetStep("graph", "running", "")
-	graphID, err := p.buildGraph(ctx, irEnv)
-	if err != nil {
-		job.SetStep("graph", "failed", err.Error())
-		job.SetStatus(StatusFailed)
-		job.AddError(string(serr.CodeInternal), "Failed to build graph")
-		return
+	// Skip RepoMap graph/report outputs for standalone module runs that do not
+	// need them, but still run them for full and repomap modes.
+	var graphID, reportID string
+	if mode == ModeFull || mode == ModeRepoMap {
+		job.SetProgress(0.7)
+		job.SetStep("graph", "running", "")
+		if gid, gerr := p.buildGraph(ctx, irEnv); gerr != nil {
+			job.SetStep("graph", "failed", gerr.Error())
+		} else {
+			graphID = gid
+			job.SetStep("graph", "done", "graph="+gid)
+		}
+
+		job.SetProgress(0.85)
+		job.SetStep("report", "running", "")
+		if rid, rerr := p.generateReport(ctx, irEnv); rerr != nil {
+			job.SetStep("report", "failed", rerr.Error())
+		} else {
+			reportID = rid
+			job.SetStep("report", "done", "report="+rid)
+		}
+	} else {
+		job.SetStep("graph", "skipped", "not part of "+string(mode)+" analysis")
+		job.SetStep("report", "skipped", "not part of "+string(mode)+" analysis")
 	}
-	job.SetStep("graph", "done", "graph="+graphID)
 
-	job.SetProgress(0.85)
-	job.SetStep("report", "running", "")
-	reportID, err := p.generateReport(ctx, irEnv)
-	if err != nil {
-		job.SetStep("report", "failed", err.Error())
-		job.SetStatus(StatusFailed)
-		job.AddError(string(serr.CodeInternal), "Failed to generate report")
-		return
+	// InfraWise and ShipCheck are independent given the IR. Run them
+	// concurrently and treat failures as non-fatal: partial results are kept.
+	type moduleOutcome struct {
+		name string
+		id   string
+		err  error
 	}
-	job.SetStep("report", "done", "report="+reportID)
+	outcomes := make(chan moduleOutcome, 2)
 
-	// InfraWise is optional and non-fatal: even if the infra analysis fails
-	// or the service is unavailable, RepoMap results remain intact.
+	runInfra := mode == ModeFull || mode == ModeInfraWise
+	runShip := mode == ModeFull || mode == ModeShipCheck
+
+	if runInfra {
+		job.SetStep("infrawise", "running", "")
+		go func() {
+			id, err := p.analyzeInfra(ctx, irEnv, job.ID)
+			outcomes <- moduleOutcome{name: "infrawise", id: id, err: err}
+		}()
+	} else {
+		job.SetStep("infrawise", "skipped", "not part of "+string(mode)+" analysis")
+	}
+
+	if runShip {
+		job.SetStep("shipcheck", "running", "")
+		go func() {
+			id, err := p.analyzeShipCheck(ctx, irEnv, job.ID, sourceID)
+			outcomes <- moduleOutcome{name: "shipcheck", id: id, err: err}
+		}()
+	} else {
+		job.SetStep("shipcheck", "skipped", "not part of "+string(mode)+" analysis")
+	}
+
 	job.SetProgress(0.95)
-	job.SetStep("infrawise", "running", "")
-	infraID, infraErr := p.analyzeInfra(ctx, irEnv, job.ID)
-	if infraErr != nil {
-		job.SetStep("infrawise", "failed", infraErr.Error())
-	} else {
-		job.SetStep("infrawise", "done", "infra="+infraID)
-	}
 
-	// ShipCheck is optional and non-fatal: failures must never break RepoMap
-	// or InfraWise results.
-	job.SetStep("shipcheck", "running", "")
-	shipID, shipErr := p.analyzeShipCheck(ctx, irEnv, job.ID, sourceID)
-	if shipErr != nil {
-		job.SetStep("shipcheck", "failed", shipErr.Error())
-	} else {
-		job.SetStep("shipcheck", "done", "ship="+shipID)
+	var infraID, shipID string
+	running := 0
+	if runInfra {
+		running++
+	}
+	if runShip {
+		running++
+	}
+	for i := 0; i < running; i++ {
+		oc := <-outcomes
+		switch oc.name {
+		case "infrawise":
+			if oc.err != nil {
+				job.SetStep("infrawise", "failed", oc.err.Error())
+				job.SetModule(ModuleResult{Module: "infrawise", Status: ModuleFailed, Error: oc.err.Error()})
+			} else {
+				infraID = oc.id
+				job.SetStep("infrawise", "done", "infra="+infraID)
+				job.SetModule(ModuleResult{Module: "infrawise", Status: ModuleCompleted, ArtifactID: infraID})
+			}
+		case "shipcheck":
+			if oc.err != nil {
+				job.SetStep("shipcheck", "failed", oc.err.Error())
+				job.SetModule(ModuleResult{Module: "shipcheck", Status: ModuleFailed, Error: oc.err.Error()})
+			} else {
+				shipID = oc.id
+				job.SetStep("shipcheck", "done", "ship="+shipID)
+				job.SetModule(ModuleResult{Module: "shipcheck", Status: ModuleCompleted, ArtifactID: shipID})
+			}
+		}
 	}
 
 	if job.Result == nil {
@@ -302,10 +360,10 @@ func (p *Pipeline) run(ctx context.Context, job *Job) {
 	}
 	job.Result.GraphID = graphID
 	job.Result.ReportID = reportID
-	if infraErr == nil {
+	if infraID != "" {
 		job.Result.InfraReportID = infraID
 	}
-	if shipErr == nil {
+	if shipID != "" {
 		job.Result.ShipCheckReportID = shipID
 	}
 

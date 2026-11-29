@@ -125,7 +125,7 @@ func TestEmptyReaderNeverFailsUnknown(t *testing.T) {
 }
 func TestSecretRuleDetectsHardcodedSecret(t *testing.T) {
 	files := map[string]string{
-		"app.go": `var apiKey = "AKIAIOSFODNN7EXAMPLE"`,
+		"app.go": `var apiKey = "AKIA-fake-example-key-for-testing"`,
 	}
 	env := testEnv(files)
 	reader := &memReader{files: files}

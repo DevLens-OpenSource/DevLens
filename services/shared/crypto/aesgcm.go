@@ -31,6 +31,17 @@ func SecretKey(hexKey string) ([]byte, error) {
 	return key, nil
 }
 
+// RandomKey generates a fresh random 32-byte key (hex-encoded).
+// It is used when the operator does not supply DEVLENS_SECRET_KEY, so a
+// deployment can boot with zero configuration.
+func RandomKey() ([]byte, error) {
+	key := make([]byte, 32)
+	if _, err := io.ReadFull(rand.Reader, key); err != nil {
+		return nil, err
+	}
+	return key, nil
+}
+
 // Encrypt seals plaintext with AES-256-GCM and returns hex( nonce + ciphertext ).
 func Encrypt(key []byte, plaintext string) (string, error) {
 	block, err := aes.NewCipher(key)

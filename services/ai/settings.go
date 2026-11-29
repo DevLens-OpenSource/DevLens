@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"sync"
 )
 
@@ -8,10 +9,23 @@ import (
 // The API key is stored in memory only and is never serialized in responses,
 // logs, or reports.
 type Settings struct {
-	Enabled  bool
-	Provider string
-	Model    string
-	APIKey   string
+	Enabled     bool
+	Provider    string
+	Model       string
+	APIKey      string
+	BaseURL     string // configurable endpoint (openai-compatible, azure, ollama)
+	Deployment  string // Azure deployment name
+	APIVersion  string // Azure API version
+}
+
+// ProviderConfig returns the connection config for this setting.
+func (c Settings) ProviderConfig() ProviderConfig {
+	return ProviderConfig{
+		APIKey:     c.APIKey,
+		BaseURL:    c.BaseURL,
+		Deployment: c.Deployment,
+		APIVersion: c.APIVersion,
+	}
 }
 
 // SettingsStore keeps the runtime AI configuration.
@@ -35,21 +49,30 @@ func (c Settings) Validate() error {
 	if c.Provider == "" {
 		return errNoProvider
 	}
-	if c.APIKey == "" {
+	m, ok := providers[c.Provider]
+	if !ok {
+		return unknownProviderError{Provider: c.Provider}
+	}
+	// Ollama is local and does not require a key. All other providers do.
+	if m.info.RequiresKey && c.APIKey == "" {
 		return errNoKey
 	}
-	if _, ok := providers[c.Provider]; !ok {
-		return unknownProviderError{Provider: c.Provider}
+	// Providers that require a configurable endpoint must have one.
+	if m.info.RequiresBaseURL && c.BaseURL == "" {
+		return fmt.Errorf("provider %s requires a base URL", c.Provider)
 	}
 	return nil
 }
 
 func NewMemorySettingsStore(defaults Config) *MemorySettingsStore {
 	return &MemorySettingsStore{cfg: Settings{
-		Enabled:  defaults.Enabled,
-		Provider: defaults.Provider,
-		Model:    defaults.Model,
-		APIKey:   defaults.APIKey,
+		Enabled:     defaults.Enabled,
+		Provider:    defaults.Provider,
+		Model:       defaults.Model,
+		APIKey:      defaults.APIKey,
+		BaseURL:     defaults.BaseURL,
+		Deployment:  defaults.Deployment,
+		APIVersion:  defaults.APIVersion,
 	}}
 }
 

@@ -63,3 +63,29 @@ func TestJobStepsAndErrors(t *testing.T) {
 		t.Errorf("unexpected error code: %s", job.Errors[0].Code)
 	}
 }
+
+func TestJobModeDefaultIsFull(t *testing.T) {
+	job := NewJob("job-mode-1", SourceRef{Type: "github", URL: "https://github.com/owner/repo"})
+	if job.Mode != ModeFull {
+		t.Errorf("expected default mode full, got %s", job.Mode)
+	}
+	job2 := NewJobMode("job-mode-2", SourceRef{Type: "github", URL: "https://github.com/owner/repo"}, ModeShipCheck)
+	if job2.Mode != ModeShipCheck {
+		t.Errorf("expected shipcheck mode, got %s", job2.Mode)
+	}
+}
+
+func TestJobSetModuleIdempotent(t *testing.T) {
+	job := NewJob("job-mod-1", SourceRef{Type: "github", URL: "https://github.com/owner/repo"})
+	job.SetModule(ModuleResult{Module: "infrawise", Status: ModuleCompleted, ArtifactID: "infra-1"})
+	if len(job.Modules) != 1 {
+		t.Fatalf("expected 1 module, got %d", len(job.Modules))
+	}
+	job.SetModule(ModuleResult{Module: "infrawise", Status: ModuleFailed, Error: "boom"})
+	if len(job.Modules) != 1 {
+		t.Fatalf("expected still 1 module, got %d", len(job.Modules))
+	}
+	if job.Modules[0].Status != ModuleFailed {
+		t.Errorf("expected module failed after update, got %s", job.Modules[0].Status)
+	}
+}

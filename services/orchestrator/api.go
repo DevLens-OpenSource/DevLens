@@ -20,7 +20,8 @@ type App struct {
 }
 
 type createJobRequest struct {
-	Source SourceRef `json:"source"`
+	Source SourceRef   `json:"source"`
+	Mode   AnalyzeMode `json:"mode,omitempty"`
 }
 
 func newJobID() string {
@@ -42,7 +43,17 @@ func (a *App) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	job := NewJob(newJobID(), req.Source)
+	mode := req.Mode
+	if mode == "" {
+		mode = ModeFull
+	}
+	switch mode {
+	case ModeFull, ModeRepoMap, ModeInfraWise, ModeShipCheck:
+	default:
+		mode = ModeFull
+	}
+
+	job := NewJobMode(newJobID(), req.Source, mode)
 	if err := a.store.Create(job); err != nil {
 		httpx.WriteError(w, serr.New(serr.CodeInternal, "failed to create job"))
 		return

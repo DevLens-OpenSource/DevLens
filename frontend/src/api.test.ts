@@ -42,3 +42,15 @@ describe('api client', () => {
     })
   })
 })
+
+  it('aiTest posts provider config', async () => {
+    mockFetch(200, { data: { ok: true } })
+    const result = await api.aiTest({ provider: 'openai', model: 'gpt-4o', apiKey: 'k' })
+    expect(result).toEqual({ ok: true })
+  })
+
+  it('aiModels returns list', async () => {
+    mockFetch(200, { data: { models: ['llama3', 'mistral'] } })
+    const result = await api.aiModels('ollama')
+    expect(result.models).toContain('llama3')
+  })

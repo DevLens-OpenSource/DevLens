@@ -14,10 +14,21 @@ import (
 func TestGatewayContract(t *testing.T) {
 	log := logging.New(logging.LevelInfo)
 	g := NewGateway(log)
-	_ = g.AddRoute("/api/v1/jobs", "http://orchestrator:8082")
-	_ = g.AddRoute("/api/v1/graphs", "http://graph:8084")
-	_ = g.AddRoute("/api/v1/reports", "http://report:8085")
-	_ = g.AddRoute("/api/v1/ai", "http://ai:8086")
+	g.rateLimit = 1_000_000 // disable rate limiting for the contract test
+
+	// Use a stub upstream so routing is verified without a live compose stack.
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"data":{"ok":true}}`))
+	}))
+	t.Cleanup(stub.Close)
+
+	_ = g.AddRoute("/api/v1/jobs", stub.URL)
+	_ = g.AddRoute("/api/v1/graphs", stub.URL)
+	_ = g.AddRoute("/api/v1/reports", stub.URL)
+	_ = g.AddRoute("/api/v1/ai", stub.URL)
+	_ = g.AddRoute("/api/v1/infrawise", stub.URL)
+	_ = g.AddRoute("/api/v1/shipcheck", stub.URL)
 
 	routes := []struct {
 		path   string
@@ -27,6 +38,8 @@ func TestGatewayContract(t *testing.T) {
 		{"/readyz", http.MethodGet},
 		{"/api/v1/jobs", http.MethodGet},
 		{"/api/v1/ai/status", http.MethodGet},
+		{"/api/v1/infrawise/x", http.MethodGet},
+		{"/api/v1/shipcheck/x", http.MethodGet},
 	}
 
 	for _, tc := range routes {

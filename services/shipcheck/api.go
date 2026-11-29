@@ -15,6 +15,14 @@ import (
 	"github.com/devlens/shipcheck/findings"
 	"github.com/devlens/shipcheck/report"
 	"github.com/devlens/shipcheck/rules"
+
+	// Blank imports register each rule category via init(). Without these,
+	// Go never runs those packages' init() and the rules never register.
+	_ "github.com/devlens/shipcheck/rules/deployment"
+	_ "github.com/devlens/shipcheck/rules/operations"
+	_ "github.com/devlens/shipcheck/rules/reliability"
+	_ "github.com/devlens/shipcheck/rules/security"
+	_ "github.com/devlens/shipcheck/rules/testing"
 )
 
 // App wires the ShipCheck service.

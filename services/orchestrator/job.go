@@ -24,6 +24,37 @@ type SourceRef struct {
 	LocalPath string `json:"localPath,omitempty"`
 }
 
+// AnalyzeMode selects which stages the pipeline runs.
+// The default is "full" (RepoMap + InfraWise + ShipCheck).
+type AnalyzeMode string
+
+const (
+	ModeFull      AnalyzeMode = "full"
+	ModeRepoMap   AnalyzeMode = "repomap"
+	ModeInfraWise AnalyzeMode = "infrawise"
+	ModeShipCheck  AnalyzeMode = "shipcheck"
+)
+
+// ModuleStatus is the discrete outcome of one analysis module.
+type ModuleStatus string
+
+const (
+	ModuleCompleted ModuleStatus = "completed"
+	ModuleFailed    ModuleStatus = "failed"
+	ModuleSkipped  ModuleStatus = "skipped"
+)
+
+// ModuleResult reports the status of one module in a unified job.
+// It is additive: older clients that ignore it remain compatible.
+type ModuleResult struct {
+	Module    string       `json:"module"` // repomap|infrawise|shipcheck
+	Status    ModuleStatus `json:"status"`
+	ArtifactID string     `json:"artifactId,omitempty"`
+	Error     string       `json:"error,omitempty"`
+	StartedAt string       `json:"startedAt,omitempty"`
+	FinishedAt string      `json:"finishedAt,omitempty"`
+}
+
 // JobStep records a pipeline step's outcome.
 type JobStep struct {
 	Name   string `json:"name"`
@@ -51,26 +82,48 @@ type Job struct {
 	ID        string    `json:"jobId"`
 	Status    JobStatus `json:"status"`
 	Progress  float64   `json:"progress"`
+	Mode      AnalyzeMode `json:"mode"`
 	Source    SourceRef `json:"source"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	Steps     []JobStep `json:"steps,omitempty"`
 	Errors    []JobError `json:"errors,omitempty"`
 	Result    *JobResult `json:"result,omitempty"`
+	Modules   []ModuleResult `json:"modules,omitempty"`
 }
 
 // NewJob creates a job in pending state.
 func NewJob(id string, src SourceRef) *Job {
+	return NewJobMode(id, src, ModeFull)
+}
+
+// NewJobMode creates a job in pending state for a specific analysis mode.
+func NewJobMode(id string, src SourceRef, mode AnalyzeMode) *Job {
 	now := time.Now().UTC()
 	return &Job{
 		ID:        id,
 		Status:    StatusPending,
 		Progress:  0,
+		Mode:      mode,
 		Source:    src,
 		CreatedAt: now,
 		UpdatedAt: now,
 		Steps:     []JobStep{},
 	}
+}
+
+// SetModule records a module's terminal outcome. It is idempotent: only the
+// first terminal result is kept.
+func (j *Job) SetModule(m ModuleResult) {
+	for i := range j.Modules {
+		if j.Modules[i].Module == m.Module {
+			j.Modules[i] = m
+			j.UpdatedAt = time.Now().UTC()
+			return
+		}
+	}
+	j.Modules = append(j.Modules, m)
+	j.UpdatedAt = time.Now().UTC()
 }
 
 // SetStatus updates status and timestamp.
