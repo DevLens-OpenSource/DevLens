@@ -25,7 +25,11 @@ func main() {
 		log.Info("AI integration disabled")
 	}
 
-	settings, err := NewPGSettingsStore(db.FromEnv())
+	secretKey := os.Getenv("DEVLENS_SECRET_KEY")
+	if secretKey == "" {
+		log.Warn("DEVLENS_SECRET_KEY not set; AI keys will be stored insecurely")
+	}
+	settings, err := NewPGSettingsStore(db.FromEnv(), secretKey)
 	if err != nil {
 		log.Error("failed to connect to postgres", "err", err.Error())
 		os.Exit(1)

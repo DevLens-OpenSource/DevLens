@@ -49,3 +49,4 @@ services/*/orchestrator
 services/*/codeanalysis
 services/*/graph
 services/*/report
+.env.ai
