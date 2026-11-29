@@ -96,6 +96,21 @@ func withCorrelationID(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, CorrelationIDKey, id)
 }
 
+// WithCORS sets permissive CORS headers for browser clients accessing the API
+// from a different origin (e.g. the Vite dev server or a separate SPA host).
+func WithCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Correlation-Id")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // CorrelationTransport is an http.RoundTripper that injects the correlation
 // ID from the outgoing request context into the X-Correlation-Id header.
 // It is used on outbound service-to-service calls so a single analysis job
