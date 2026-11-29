@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  go-unit:
+    name: Go unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Run Go tests (all services)
+        run: |
+          for d in services/shared services/repository services/codeanalysis services/codeanalysis/analyzers services/graph services/report services/orchestrator services/ai services/gateway; do
+            pushd "$d" >/dev/null
+            go build ./...
+            go vet ./...
+            go test ./...
+            popd >/dev/null
+          done
+
+  frontend:
+    name: Frontend typecheck + build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci
+        working-directory: frontend
+      - name: Typecheck
+        run: npx tsc --noEmit
+        working-directory: frontend
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+
+  e2e:
+    name: End-to-end (docker compose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose up
+        run: docker compose up -d --build
+      - name: Wait for gateway
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/healthz || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          [ "$code" = "200" ] || exit 1
+      - name: Run E2E
+        run: bash scripts/e2e.sh https://github.com/pallets/flask
+      - name: Tear down
+        run: docker compose down -v --rmi local
